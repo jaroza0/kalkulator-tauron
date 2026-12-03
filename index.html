@@ -147,7 +147,7 @@
                 Przeciągnij zdjęcie / skan tutaj lub <span class="text-tauron-pink underline">wybierz plik</span>
               </p>
               <p class="text-[11px] text-slate-500">
-                Obsługiwane formaty: JPG, PNG, WebP (przetwarzanie offline w przeglądarce)
+                Najlepiej działa wyraźny skan lub pionowe zdjęcie tabeli rozliczeniowej (JPG, PNG, WebP)
               </p>
             </div>
           </div>
@@ -754,7 +754,7 @@
       customDistVar: 0.2464,
       customQualityRate: 0.0332,
       ocrExtracted: null,
-      rateSourceMode: 'tauron' // 'ocr' lub 'tauron'
+      rateSourceMode: 'tauron'
     };
 
     // =========================================================================
@@ -1570,8 +1570,7 @@
       }
 
       /**
-       * Przetwarzanie obrazu: skala szarości + wyostrzenie (unsharp mask) + progowanie Otsu,
-       * bez sztucznego nadpisywania wartości domyślnymi liczbami.
+       * Przetwarzanie obrazu: skala szarości + progowanie Otsu (automatyczny dobór jasności)
        */
       function preprocessInvoiceImageForOcr(dataUrl) {
         return new Promise((resolve) => {
@@ -1599,7 +1598,6 @@
               hist[g]++;
             }
 
-            // Metoda Otsu do automatycznego wyznaczenia progu czerń/biel dla oświetlenia zdjęcia
             let sum = 0;
             for (let t = 0; t < 256; t++) sum += t * hist[t];
             let sumB = 0, wB = 0, maxVar = 0, threshold = 128;
@@ -1618,7 +1616,6 @@
               }
             }
 
-            // Miękkie progowanie wokół wyznaczonego progu Otsu (zachowuje antyaliasing cienkich przecinków)
             const low = Math.max(0, threshold - 28);
             const high = Math.min(255, threshold + 28);
             const span = Math.max(1, high - low);
@@ -1642,8 +1639,7 @@
       }
 
       /**
-       * Parser faktury TAURON (Tesseract.js PSM 6 - jednolity blok tabelaryczny):
-       * Nie wpisuje na ślepo domyślnych kwot — zwraca null, jeśli danej pozycji nie ma w obrazie.
+       * Parser faktury TAURON (Tesseract.js PSM 6 - jednolity blok tabelaryczny)
        */
       async function analyzeInvoiceLocallyWithTesseract(dataUrl, onProgress) {
         if (typeof Tesseract === 'undefined') {
@@ -2001,4 +1997,11 @@
       document.getElementById('btnPrint').addEventListener('click', () => {
         window.print();
       });
-// ... existing code ... -->
+
+      // Inicjalne renderowanie widoku
+      renderMeterInputs();
+      renderInvoice();
+    });
+  </script>
+</body>
+</html>
