@@ -6,8 +6,6 @@
   <title>Kalkulator Faktury TAURON 2026 — Tychy (Śląsk)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lokalny silnik OCR (Tesseract.js) działający w 100% w przeglądarce bez klucza API -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <!-- Czcionka Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -116,98 +114,6 @@
       <!-- LEWA KOLUMNA: Formularz odczytów i ustawień taryfy -->
       <section class="no-print lg:col-span-5 space-y-5">
 
-        <!-- Karta 0: Wczytaj zdjęcie lub skan faktury (Lokalny OCR bez klucza API) -->
-        <div class="bg-white rounded-2xl shadow-sm border border-pink-200 p-5 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-tauron-pink text-white flex items-center justify-center font-bold text-sm shadow-sm">0</span>
-              <div>
-                <h2 class="font-bold text-slate-900 text-base leading-tight">Wczytaj zdjęcie lub skan faktury (OCR)</h2>
-                <p class="text-[11px] text-slate-500">Działa 100% lokalnie w przeglądarce — bez żadnego klucza API</p>
-              </div>
-            </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Bez klucza API
-            </span>
-          </div>
-
-          <!-- Strefa Drag & Drop -->
-          <div id="ocrDropzone"
-            class="relative border-2 border-dashed border-pink-300 hover:border-tauron-pink bg-pink-50/40 hover:bg-pink-50/80 rounded-2xl p-4 text-center transition cursor-pointer group">
-            <input type="file" id="invoiceFileInput" accept="image/jpeg,image/png,image/webp"
-              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-            <div class="flex flex-col items-center justify-center gap-1.5 pointer-events-none">
-              <div class="w-10 h-10 rounded-xl bg-white text-tauron-pink shadow-sm border border-pink-100 flex items-center justify-center group-hover:scale-105 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <p class="text-xs font-semibold text-slate-800">
-                Przeciągnij zdjęcie / skan tutaj lub <span class="text-tauron-pink underline">wybierz plik</span>
-              </p>
-              <p class="text-[11px] text-slate-500">
-                Najlepiej działa wyraźny skan lub pionowe zdjęcie tabeli rozliczeniowej (JPG, PNG, WebP)
-              </p>
-            </div>
-          </div>
-
-          <!-- Podgląd wgranego pliku i status analizy -->
-          <div id="ocrPreviewBox" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
-            <div class="flex items-center gap-3">
-              <img id="ocrThumbnail" src="" alt="Podgląd faktury"
-                class="w-14 h-14 object-cover rounded-lg border border-slate-300 bg-white shrink-0" />
-              <div class="min-w-0 flex-1">
-                <p id="ocrFileName" class="text-xs font-bold text-slate-800 truncate">faktura.jpg</p>
-                <div id="ocrStatusIndicator" class="flex items-center gap-1.5 text-xs text-tauron-pink font-medium mt-1">
-                  <span>Gotowy</span>
-                </div>
-              </div>
-              <button type="button" id="btnClearOcr" title="Usuń zdjęcie"
-                class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200 transition cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- Błąd OCR -->
-            <div id="ocrErrorBox" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"></div>
-
-            <!-- Podsumowanie rozpoznanych danych -->
-            <div id="ocrSummaryBox" class="hidden space-y-2 pt-2 border-t border-slate-200">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">Rozpoznane dane z dokumentu:</span>
-                <span id="ocrDetectedTariffBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">G11</span>
-              </div>
-              <div id="ocrDetectedGrid" class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700 bg-white p-2 rounded-lg border border-slate-200"></div>
-
-              <!-- Podgląd surowego tekstu OCR do weryfikacji -->
-              <details class="text-[11px] text-slate-600">
-                <summary class="cursor-pointer font-medium text-slate-500 hover:text-slate-800 select-none">
-                  Pokaż surowy tekst odczytany przez OCR
-                </summary>
-                <pre id="ocrRawTextPreview" class="mt-1.5 p-2 bg-white border border-slate-200 rounded-lg max-h-28 overflow-y-auto text-[10px] font-mono whitespace-pre-wrap text-slate-600"></pre>
-              </details>
-
-              <!-- Przełącznik stawek ze zdjęcia vs taryfa TAURON z kalendarza -->
-              <div class="pt-1">
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Źródło stawek jednostkowych:</label>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button type="button" id="btnRateModeOcr"
-                    class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-tauron-pink text-white border-tauron-pink">
-                    Stawki ze zdjęcia
-                  </button>
-                  <button type="button" id="btnRateModeTauron"
-                    class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100">
-                    Cennik TAURON (data)
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- Karta 1: Odczyt licznika energii czynnej -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
           <div class="flex items-center justify-between">
@@ -280,7 +186,7 @@
               class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-tauron-pink focus:ring-2 focus:ring-pink-200 outline-none">
               <option value="tier1">Poniżej 500 kWh/rok — 4,29 zł netto/mc</option>
               <option value="tier2">500 – 1 200 kWh/rok — 10,31 zł netto/mc</option>
-              <option value="tier3">1 200 – 2 800 kWh/rok — 17,18 zł netto/mc</option>
+              <option value="tier3" selected>1 200 – 2 800 kWh/rok — 17,18 zł netto/mc</option>
               <option value="tier4">Powyżej 2 800 kWh/rok — 24,05 zł netto/mc</option>
             </select>
           </div>
@@ -752,9 +658,7 @@
       customEnergyRate: 0.4930,
       customTradeFixed: 9.99,
       customDistVar: 0.2464,
-      customQualityRate: 0.0332,
-      ocrExtracted: null,
-      rateSourceMode: 'tauron'
+      customQualityRate: 0.0332
     };
 
     // =========================================================================
@@ -796,19 +700,15 @@
       return { days, suggestedMonths };
     }
 
+    function calculateLine(qty, unitPriceNetto, vatRate = 0.23) {
+      const netto = round2(qty * unitPriceNetto);
+      const vat = round2(netto * vatRate);
+      const brutto = round2(netto + vat);
+      return { netto, vat, brutto };
+    }
+
     function getZoneRates(tariffGroup, zoneId) {
       const periodRates = getTariffPeriodForDate(state.dateTo || state.dateFrom);
-
-      if (state.rateSourceMode === 'ocr' && state.ocrExtracted) {
-        const ext = state.ocrExtracted;
-        return {
-          energyNetto: ext.energyRateNetto ?? periodRates.energyDefault.G11,
-          distVarNetto: ext.distVarNetto ?? periodRates.distVar.G11,
-          qualityRateNetto: ext.qualityRateNetto ?? periodRates.qualityRate,
-          ozeRateNetto: ext.ozeRateNetto ?? periodRates.ozeRate,
-          cogenRateNetto: ext.cogenRateNetto ?? periodRates.cogenRate
-        };
-      }
 
       if (state.customRatesActive && tariffGroup === 'G11') {
         return {
@@ -820,35 +720,11 @@
         };
       }
 
-      let energyNetto = periodRates.energyDefault.G11;
-      let distVarNetto = periodRates.distVar.G11;
-
-      if (tariffGroup === 'G11') {
-        energyNetto = state.customRatesActive ? state.customEnergyRate : periodRates.energyDefault.G11;
-        distVarNetto = state.customRatesActive ? state.customDistVar : periodRates.distVar.G11;
-      } else if (tariffGroup === 'G12') {
-        energyNetto = zoneId === 'day' ? periodRates.energyDefault.G12_day : periodRates.energyDefault.G12_night;
-        distVarNetto = zoneId === 'day' ? periodRates.distVar.G12_day : periodRates.distVar.G12_night;
-      } else if (tariffGroup === 'G12w') {
-        energyNetto = zoneId === 'day' ? periodRates.energyDefault.G12w_day : periodRates.energyDefault.G12w_night;
-        distVarNetto = zoneId === 'day' ? periodRates.distVar.G12w_day : periodRates.distVar.G12w_night;
-      } else if (tariffGroup === 'G13') {
-        if (zoneId === 'peak1') {
-          energyNetto = periodRates.energyDefault.G13_peak1;
-          distVarNetto = periodRates.distVar.G13_peak1;
-        } else if (zoneId === 'peak2') {
-          energyNetto = periodRates.energyDefault.G13_peak2;
-          distVarNetto = periodRates.distVar.G13_peak2;
-        } else {
-          energyNetto = periodRates.energyDefault.G13_off;
-          distVarNetto = periodRates.distVar.G13_off;
-        }
-      }
-
+      const key = tariffGroup === 'G11' ? 'G11' : `${tariffGroup}_${zoneId}`;
       return {
-        energyNetto,
-        distVarNetto,
-        qualityRateNetto: state.customRatesActive ? state.customQualityRate : periodRates.qualityRate,
+        energyNetto: periodRates.energyDefault[key] ?? periodRates.energyDefault.G11,
+        distVarNetto: periodRates.distVar[key] ?? periodRates.distVar.G11,
+        qualityRateNetto: periodRates.qualityRate,
         ozeRateNetto: periodRates.ozeRate,
         cogenRateNetto: periodRates.cogenRate
       };
@@ -857,67 +733,42 @@
     function getFixedRates() {
       const periodRates = getTariffPeriodForDate(state.dateTo || state.dateFrom);
 
-      if (state.rateSourceMode === 'ocr' && state.ocrExtracted) {
-        const ext = state.ocrExtracted;
-        return {
-          tradeFixed: ext.tradeFixedNetto ?? periodRates.tradeFixed,
-          distFixed: ext.distFixedNetto ?? (state.phaseType === '3f' ? periodRates.distFixed3f : periodRates.distFixed1f),
-          mocowa: ext.mocowaRateNetto ?? periodRates.mocowa[state.mocowaTier],
-          abonament: state.billingCycle === 'efaktura' ? 0.00 : (state.billingCycle === 'standard1m' ? periodRates.abonament1m : periodRates.abonament2m)
-        };
-      }
-
       return {
         tradeFixed: state.customRatesActive ? state.customTradeFixed : periodRates.tradeFixed,
         distFixed: state.phaseType === '3f' ? periodRates.distFixed3f : periodRates.distFixed1f,
         mocowa: periodRates.mocowa[state.mocowaTier],
-        abonament: state.billingCycle === 'efaktura' ? 0.00 : (state.billingCycle === 'standard1m' ? periodRates.abonament1m : periodRates.abonament2m)
+        abonament: state.billingCycle === 'efaktura'
+          ? 0.00
+          : (state.billingCycle === 'standard1m' ? periodRates.abonament1m : periodRates.abonament2m)
       };
     }
 
-    function calculateLine(qty, unitNetto) {
-      const netto = round2(qty * unitNetto);
-      const vat = round2(netto * 0.23);
-      const brutto = round2(netto + vat);
-      return { netto, vat, brutto };
-    }
-
-    // =========================================================================
-    // AKTUALIZACJA ETYKIET CENNIKA ZGODNIE Z DATĄ Z KALENDARZA
-    // =========================================================================
-    function syncCalendarTariffLabels() {
+    function updateCalendarTariffIndicators() {
       const periodRates = getTariffPeriodForDate(state.dateTo || state.dateFrom);
+      const stats = computePeriodStats(state.dateFrom, state.dateTo);
+      const mc = Math.max(1, parseInt(state.billingMonths, 10) || 1);
 
-      const chip = document.getElementById('tariffYearChip');
-      const titleEl = document.getElementById('activeCalendarTariffTitle');
-      const descEl = document.getElementById('activeCalendarTariffDesc');
-
-      if (chip) chip.textContent = periodRates.yearBadge;
-      if (titleEl) titleEl.textContent = `Aktywny cennik: ${periodRates.title}`;
-      if (descEl) descEl.textContent = periodRates.desc;
+      document.getElementById('tariffYearChip').textContent = periodRates.yearBadge;
+      document.getElementById('activeCalendarTariffTitle').textContent = `Aktywny cennik: ${periodRates.title}`;
+      document.getElementById('activeCalendarTariffDesc').textContent = periodRates.desc;
+      document.getElementById('periodDaysBadge').textContent = `${stats.days > 0 ? stats.days + ' dni • ' : ''}${mc} mc`;
 
       const phaseSelect = document.getElementById('phaseType');
-      if (phaseSelect && phaseSelect.options.length >= 2) {
-        phaseSelect.options[0].text = `Licznik 1-fazowy (${formatPLN(periodRates.distFixed1f)} zł netto/mc)`;
-        phaseSelect.options[1].text = `Licznik 3-fazowy (${formatPLN(periodRates.distFixed3f)} zł netto/mc)`;
-      }
+      phaseSelect.options[0].textContent = `Licznik 1-fazowy (${formatPLN(periodRates.distFixed1f)} zł netto/mc)`;
+      phaseSelect.options[1].textContent = `Licznik 3-fazowy (${formatPLN(periodRates.distFixed3f)} zł netto/mc)`;
 
       const mocowaSelect = document.getElementById('mocowaTier');
-      if (mocowaSelect && mocowaSelect.options.length >= 4) {
-        mocowaSelect.options[0].text = `Poniżej 500 kWh/rok — ${formatPLN(periodRates.mocowa.tier1)} zł netto/mc`;
-        mocowaSelect.options[1].text = `500 – 1 200 kWh/rok — ${formatPLN(periodRates.mocowa.tier2)} zł netto/mc`;
-        mocowaSelect.options[2].text = `1 200 – 2 800 kWh/rok — ${formatPLN(periodRates.mocowa.tier3)} zł netto/mc`;
-        mocowaSelect.options[3].text = `Powyżej 2 800 kWh/rok — ${formatPLN(periodRates.mocowa.tier4)} zł netto/mc`;
-      }
+      mocowaSelect.options[0].textContent = `Poniżej 500 kWh/rok — ${formatPLN(periodRates.mocowa.tier1)} zł netto/mc`;
+      mocowaSelect.options[1].textContent = `500 – 1 200 kWh/rok — ${formatPLN(periodRates.mocowa.tier2)} zł netto/mc`;
+      mocowaSelect.options[2].textContent = `1 200 – 2 800 kWh/rok — ${formatPLN(periodRates.mocowa.tier3)} zł netto/mc`;
+      mocowaSelect.options[3].textContent = `Powyżej 2 800 kWh/rok — ${formatPLN(periodRates.mocowa.tier4)} zł netto/mc`;
 
-      const billingSelect = document.getElementById('billingCycle');
-      if (billingSelect && billingSelect.options.length >= 3) {
-        billingSelect.options[0].text = `e-Faktura / cykl 2-miesięczny (0,00 zł abonamentu)`;
-        billingSelect.options[1].text = `Faktura papierowa / cykl 2-miesięczny (${formatPLN(periodRates.abonament2m)} zł netto/mc)`;
-        billingSelect.options[2].text = `Faktura papierowa / cykl 1-miesięczny (${formatPLN(periodRates.abonament1m)} zł netto/mc)`;
-      }
+      const cycleSelect = document.getElementById('billingCycle');
+      cycleSelect.options[0].textContent = `e-Faktura / cykl 2-miesięczny (0,00 zł abonamentu)`;
+      cycleSelect.options[1].textContent = `Faktura papierowa / cykl 2-miesięczny (${formatPLN(periodRates.abonament2m)} zł netto/mc)`;
+      cycleSelect.options[2].textContent = `Faktura papierowa / cykl 1-miesięczny (${formatPLN(periodRates.abonament1m)} zł netto/mc)`;
 
-      if (!state.customRatesActive && state.rateSourceMode === 'tauron') {
+      if (!state.customRatesActive) {
         document.getElementById('customEnergyRate').value = periodRates.energyDefault.G11.toFixed(4);
         document.getElementById('customTradeFixed').value = periodRates.tradeFixed.toFixed(2);
         document.getElementById('customDistVar').value = periodRates.distVar.G11.toFixed(4);
@@ -935,52 +786,159 @@
 
       def.zones.forEach((zone) => {
         const r = state.readings[zone.id];
-        const kwh = Math.max(0, r.curr - r.prev);
+        const diff = Math.max(0, r.curr - r.prev);
 
         const block = document.createElement('div');
-        block.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2';
+        block.className = 'p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5';
         block.innerHTML = `
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800 uppercase tracking-wide">${zone.label}</span>
-            <span class="text-xs font-bold text-tauron-pink bg-pink-50 px-2 py-0.5 rounded-md border border-pink-200">
-              Zużycie: <span id="zoneKwh_${zone.id}">${kwh.toLocaleString('pl-PL')}</span> kWh
+            <span class="text-xs font-bold text-slate-800 capitalize">Strefa: ${zone.label}</span>
+            <span id="zoneBadge_${zone.id}" class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-pink-100 text-tauron-pink">
+              Zużycie: ${diff.toLocaleString('pl-PL')} kWh
             </span>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">Wskazanie poprzednie</label>
               <input type="number" data-zone="${zone.id}" data-type="prev" value="${r.prev}" min="0" step="1"
-                class="meter-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono text-slate-900 focus:border-tauron-pink outline-none" />
+                class="meter-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono text-slate-900 focus:border-tauron-pink focus:ring-2 focus:ring-pink-200 outline-none" />
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">Wskazanie bieżące</label>
               <input type="number" data-zone="${zone.id}" data-type="curr" value="${r.curr}" min="0" step="1"
-                class="meter-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono text-slate-900 focus:border-tauron-pink outline-none" />
+                class="meter-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono text-slate-900 focus:border-tauron-pink focus:ring-2 focus:ring-pink-200 outline-none" />
             </div>
           </div>
         `;
         container.appendChild(block);
       });
 
-      document.querySelectorAll('.meter-input').forEach((input) => {
+      container.querySelectorAll('.meter-input').forEach((input) => {
         input.addEventListener('input', (e) => {
           const z = e.target.dataset.zone;
           const t = e.target.dataset.type;
-          const val = parseFloat(e.target.value) || 0;
+          const val = Math.max(0, parseFloat(e.target.value) || 0);
           state.readings[z][t] = val;
+
           const diff = Math.max(0, state.readings[z].curr - state.readings[z].prev);
-          const badge = document.getElementById(`zoneKwh_${z}`);
-          if (badge) badge.textContent = diff.toLocaleString('pl-PL');
+          const badge = document.getElementById(`zoneBadge_${z}`);
+          if (badge) {
+            badge.textContent = `Zużycie: ${diff.toLocaleString('pl-PL')} kWh`;
+          }
           renderInvoice();
         });
       });
     }
 
     // =========================================================================
-    // GŁÓWNE RENDEROWANIE DOKUMENTU FAKTURY TAURON
+    // SYMULACJA PORÓWNAWCZA TARYF TAURON (G11, G12, G12w, G13)
+    // =========================================================================
+    function renderTariffComparison(totalKwh, mc, fixed) {
+      const container = document.getElementById('tariffComparisonList');
+      const simLabel = document.getElementById('simTotalKwhLabel');
+      if (simLabel) {
+        simLabel.textContent = `${totalKwh.toLocaleString('pl-PL')} kWh`;
+      }
+      if (!container) return;
+
+      const periodRates = getTariffPeriodForDate(state.dateTo || state.dateFrom);
+
+      // Typowe udziały strefowe dla porównania (62% dzień / 38% noc w G12, 50% / 50% w G12w itd.)
+      const scenarios = [
+        {
+          code: 'G11',
+          name: 'G11 (całodobowa)',
+          desc: '100% zużycia po jednolitej stawce całodobowej',
+          slices: [{ kwh: totalKwh, energy: periodRates.energyDefault.G11, dist: periodRates.distVar.G11 }]
+        },
+        {
+          code: 'G12',
+          name: 'G12 (dzień 62% / noc 38%)',
+          desc: 'Tańsza energia w godz. 13:00–15:00 oraz 22:00–6:00',
+          slices: [
+            { kwh: Math.round(totalKwh * 0.62), energy: periodRates.energyDefault.G12_day, dist: periodRates.distVar.G12_day },
+            { kwh: totalKwh - Math.round(totalKwh * 0.62), energy: periodRates.energyDefault.G12_night, dist: periodRates.distVar.G12_night }
+          ]
+        },
+        {
+          code: 'G12w',
+          name: 'G12w (weekendowa 50% / 50%)',
+          desc: 'Tańsza strefa w noce + całe soboty i niedziele',
+          slices: [
+            { kwh: Math.round(totalKwh * 0.50), energy: periodRates.energyDefault.G12w_day, dist: periodRates.distVar.G12w_day },
+            { kwh: totalKwh - Math.round(totalKwh * 0.50), energy: periodRates.energyDefault.G12w_night, dist: periodRates.distVar.G12w_night }
+          ]
+        },
+        {
+          code: 'G13',
+          name: 'G13 (trójstrefowa 20% / 25% / 55%)',
+          desc: 'Najniższa stawka poza szczytem oraz w weekendy',
+          slices: [
+            { kwh: Math.round(totalKwh * 0.20), energy: periodRates.energyDefault.G13_peak1, dist: periodRates.distVar.G13_peak1 },
+            { kwh: Math.round(totalKwh * 0.25), energy: periodRates.energyDefault.G13_peak2, dist: periodRates.distVar.G13_peak2 },
+            { kwh: totalKwh - Math.round(totalKwh * 0.20) - Math.round(totalKwh * 0.25), energy: periodRates.energyDefault.G13_off, dist: periodRates.distVar.G13_off }
+          ]
+        }
+      ];
+
+      const results = scenarios.map((sc) => {
+        let salesNetto = round2(mc * fixed.tradeFixed);
+        let distNetto = round2(
+          mc * fixed.distFixed +
+          mc * fixed.mocowa +
+          mc * fixed.abonament +
+          totalKwh * periodRates.qualityRate +
+          totalKwh * periodRates.ozeRate +
+          totalKwh * periodRates.cogenRate
+        );
+
+        sc.slices.forEach((sl) => {
+          salesNetto = round2(salesNetto + round2(sl.kwh * sl.energy));
+          distNetto = round2(distNetto + round2(sl.kwh * sl.dist));
+        });
+
+        const totalNetto = round2(salesNetto + distNetto);
+        const totalBrutto = round2(totalNetto * 1.23);
+        return { ...sc, totalBrutto };
+      });
+
+      const minBrutto = Math.min(...results.map((r) => r.totalBrutto));
+      container.innerHTML = '';
+
+      results.forEach((res) => {
+        const isCurrent = res.code === state.tariffGroup;
+        const isCheapest = res.totalBrutto === minBrutto;
+        const diff = round2(res.totalBrutto - minBrutto);
+
+        const row = document.createElement('div');
+        row.className = `p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition ${
+          isCurrent ? 'bg-pink-50/70 border-tauron-pink' : 'bg-slate-50 border-slate-200'
+        }`;
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
+              <span>${res.name}</span>
+              ${isCurrent ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-tauron-pink text-white">Wybrana</span>' : ''}
+              ${isCheapest ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Najtaniej</span>' : ''}
+            </div>
+            <div class="text-[11px] text-slate-500 truncate">${res.desc}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-extrabold text-slate-900">${formatPLN(res.totalBrutto)} zł</div>
+            <div class="text-[10px] ${diff === 0 ? 'text-emerald-700 font-semibold' : 'text-slate-500'}">
+              ${diff === 0 ? 'Najniższy koszt' : `+${formatPLN(diff)} zł`}
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // GŁÓWNE RENDEROWANIE DOKUMENTU FAKTURY
     // =========================================================================
     function renderInvoice() {
-      syncCalendarTariffLabels();
+      updateCalendarTariffIndicators();
 
       const def = TARIFF_DEFINITIONS[state.tariffGroup];
       const fixed = getFixedRates();
@@ -988,26 +946,22 @@
 
       const formattedFrom = formatIsoToPl(state.dateFrom);
       const formattedTo = formatIsoToPl(state.dateTo);
-      const periodStats = computePeriodStats(state.dateFrom, state.dateTo);
+      const stats = computePeriodStats(state.dateFrom, state.dateTo);
 
       const invAddrEl = document.getElementById('invAddress');
       if (document.activeElement !== invAddrEl) {
         invAddrEl.textContent = state.ppeAddress || 'UL. LEGIONÓW POLSKICH 89/7, 43-100 TYCHY';
       }
+
       document.getElementById('invPeriod').textContent = `${formattedFrom} - ${formattedTo}`;
-      document.getElementById('invDaysCount').textContent = periodStats.days > 0 ? `(${periodStats.days} dni)` : '';
-      document.getElementById('periodDaysBadge').textContent = `${periodStats.days > 0 ? periodStats.days + ' dni • ' : ''}${mc} mc`;
+      document.getElementById('invDaysCount').textContent = stats.days > 0 ? `(${stats.days} dni)` : '';
       document.getElementById('invSalesFrom').textContent = formattedFrom;
       document.getElementById('invSalesTo').textContent = formattedTo;
       document.getElementById('invDistFrom').textContent = formattedFrom;
       document.getElementById('invDistTo').textContent = formattedTo;
 
       const activePeriodRates = getTariffPeriodForDate(state.dateTo || state.dateFrom);
-      if (state.rateSourceMode === 'ocr' && state.ocrExtracted && state.ocrExtracted.tariffName) {
-        document.getElementById('invTariffName').textContent = `${state.ocrExtracted.tariffName} (stawki ze zdjęcia)`;
-      } else {
-        document.getElementById('invTariffName').textContent = `${def.cennikName} [${activePeriodRates.yearBadge}]`;
-      }
+      document.getElementById('invTariffName').textContent = `${def.cennikName} [${activePeriodRates.yearBadge}]`;
 
       // 1. Tabela danych technicznych
       const techBody = document.getElementById('techTableBody');
@@ -1324,105 +1278,7 @@
     }
 
     // =========================================================================
-    // PORÓWNANIE OPŁACALNOŚCI INNYCH TARYF TAURON (DLA WYBRANEJ DATY)
-    // =========================================================================
-    function renderTariffComparison(totalKwh, mc, fixed) {
-      const container = document.getElementById('tariffComparisonList');
-      document.getElementById('simTotalKwhLabel').textContent = `${totalKwh.toLocaleString('pl-PL')} kWh`;
-
-      const periodRates = getTariffPeriodForDate(state.dateTo || state.dateFrom);
-
-      const scenarios = [
-        {
-          code: 'G11',
-          name: 'Taryfa G11 (całodobowa)',
-          desc: '100% zużycia w jednej cenie',
-          calcGross: () => {
-            const energy = calculateLine(totalKwh, periodRates.energyDefault.G11).brutto;
-            const dist = calculateLine(totalKwh, periodRates.distVar.G11 + periodRates.qualityRate + periodRates.ozeRate + periodRates.cogenRate).brutto;
-            const fix = calculateLine(mc, fixed.tradeFixed + fixed.distFixed + fixed.mocowa + fixed.abonament).brutto;
-            return round2(energy + dist + fix);
-          }
-        },
-        {
-          code: 'G12',
-          name: 'Taryfa G12 (dzień / noc)',
-          desc: 'Założenie: 65% dzień, 35% noc (22–6, 13–15)',
-          calcGross: () => {
-            const kDay = totalKwh * 0.65;
-            const kNight = totalKwh * 0.35;
-            const energy = calculateLine(kDay, periodRates.energyDefault.G12_day).brutto + calculateLine(kNight, periodRates.energyDefault.G12_night).brutto;
-            const dist = calculateLine(kDay, periodRates.distVar.G12_day).brutto + calculateLine(kNight, periodRates.distVar.G12_night).brutto +
-              calculateLine(totalKwh, periodRates.qualityRate + periodRates.ozeRate + periodRates.cogenRate).brutto;
-            const fix = calculateLine(mc, fixed.tradeFixed + fixed.distFixed + fixed.mocowa + fixed.abonament).brutto;
-            return round2(energy + dist + fix);
-          }
-        },
-        {
-          code: 'G12w',
-          name: 'Taryfa G12w (weekendowa)',
-          desc: 'Założenie: 50% dni robocze, 50% noce i weekendy',
-          calcGross: () => {
-            const kDay = totalKwh * 0.50;
-            const kNight = totalKwh * 0.50;
-            const energy = calculateLine(kDay, periodRates.energyDefault.G12w_day).brutto + calculateLine(kNight, periodRates.energyDefault.G12w_night).brutto;
-            const dist = calculateLine(kDay, periodRates.distVar.G12w_day).brutto + calculateLine(kNight, periodRates.distVar.G12w_night).brutto +
-              calculateLine(totalKwh, periodRates.qualityRate + periodRates.ozeRate + periodRates.cogenRate).brutto;
-            const fix = calculateLine(mc, fixed.tradeFixed + fixed.distFixed + fixed.mocowa + fixed.abonament).brutto;
-            return round2(energy + dist + fix);
-          }
-        },
-        {
-          code: 'G13',
-          name: 'Taryfa G13 (trójstrefowa)',
-          desc: 'Założenie: 20% szczyt I, 20% szczyt II, 60% poza szczytem',
-          calcGross: () => {
-            const k1 = totalKwh * 0.20;
-            const k2 = totalKwh * 0.20;
-            const k3 = totalKwh * 0.60;
-            const energy = calculateLine(k1, periodRates.energyDefault.G13_peak1).brutto +
-              calculateLine(k2, periodRates.energyDefault.G13_peak2).brutto +
-              calculateLine(k3, periodRates.energyDefault.G13_off).brutto;
-            const dist = calculateLine(k1, periodRates.distVar.G13_peak1).brutto +
-              calculateLine(k2, periodRates.distVar.G13_peak2).brutto +
-              calculateLine(k3, periodRates.distVar.G13_off).brutto +
-              calculateLine(totalKwh, periodRates.qualityRate + periodRates.ozeRate + periodRates.cogenRate).brutto;
-            const fix = calculateLine(mc, fixed.tradeFixed + fixed.distFixed + fixed.mocowa + fixed.abonament).brutto;
-            return round2(energy + dist + fix);
-          }
-        }
-      ];
-
-      const results = scenarios.map(s => ({ ...s, gross: s.calcGross() }));
-      const minGross = Math.min(...results.map(r => r.gross));
-
-      container.innerHTML = '';
-      results.forEach(item => {
-        const isBest = item.gross === minGross;
-        const isCurrent = item.code === state.tariffGroup;
-        const div = document.createElement('div');
-        div.className = `p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition ${
-          isCurrent ? 'bg-pink-50/70 border-tauron-pink' : 'bg-slate-50 border-slate-200'
-        }`;
-        div.innerHTML = `
-          <div>
-            <div class="font-bold text-slate-900 flex items-center gap-1.5">
-              ${item.name}
-              ${isBest ? '<span class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-100 text-emerald-800 font-bold">Najtaniej</span>' : ''}
-            </div>
-            <div class="text-[11px] text-slate-500">${item.desc}</div>
-          </div>
-          <div class="text-right shrink-0">
-            <div class="font-extrabold text-sm ${isBest ? 'text-emerald-700' : 'text-slate-900'}">${formatPLN(item.gross)} zł</div>
-            <div class="text-[10px] text-slate-500">${totalKwh > 0 ? formatPLN(item.gross / totalKwh) : '0,00'} zł/kWh</div>
-          </div>
-        `;
-        container.appendChild(div);
-      });
-    }
-
-    // =========================================================================
-    // INICJALIZACJA ZDARZEŃ I MODUŁU LOKALNEGO OCR (BEZ KLUCZA API)
+    // INICJALIZACJA ZDARZEŃ FORMULARZA
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
       const tariffSelect = document.getElementById('tariffGroup');
@@ -1444,455 +1300,6 @@
       const customDistVarInput = document.getElementById('customDistVar');
       const customQualityInput = document.getElementById('customQualityRate');
 
-      // Moduł lokalnego OCR
-      const ocrDropzone = document.getElementById('ocrDropzone');
-      const invoiceFileInput = document.getElementById('invoiceFileInput');
-      const ocrPreviewBox = document.getElementById('ocrPreviewBox');
-      const ocrThumbnail = document.getElementById('ocrThumbnail');
-      const ocrFileName = document.getElementById('ocrFileName');
-      const ocrStatusIndicator = document.getElementById('ocrStatusIndicator');
-      const ocrErrorBox = document.getElementById('ocrErrorBox');
-      const ocrSummaryBox = document.getElementById('ocrSummaryBox');
-      const ocrDetectedGrid = document.getElementById('ocrDetectedGrid');
-      const ocrDetectedTariffBadge = document.getElementById('ocrDetectedTariffBadge');
-      const btnRateModeOcr = document.getElementById('btnRateModeOcr');
-      const btnRateModeTauron = document.getElementById('btnRateModeTauron');
-
-      function updateRateModeButtons() {
-        if (state.rateSourceMode === 'ocr') {
-          btnRateModeOcr.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-tauron-pink text-white border-tauron-pink';
-          btnRateModeTauron.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
-        } else {
-          btnRateModeTauron.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-tauron-pink text-white border-tauron-pink';
-          btnRateModeOcr.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
-        }
-      }
-
-      btnRateModeOcr.addEventListener('click', () => {
-        if (!state.ocrExtracted) return;
-        state.rateSourceMode = 'ocr';
-        updateRateModeButtons();
-        renderInvoice();
-      });
-
-      btnRateModeTauron.addEventListener('click', () => {
-        state.rateSourceMode = 'tauron';
-        updateRateModeButtons();
-        renderInvoice();
-      });
-
-      function applyExtractedInvoiceData(data) {
-        state.ocrExtracted = data;
-        state.rateSourceMode = 'ocr';
-        updateRateModeButtons();
-
-        if (data.address) {
-          state.ppeAddress = data.address;
-          ppeAddressInput.value = data.address;
-        }
-        if (data.meterNumber) {
-          state.meterNumber = data.meterNumber;
-          meterInput.value = data.meterNumber;
-        }
-        if (data.ppeNumber) {
-          state.ppeNumber = data.ppeNumber;
-          ppeInput.value = data.ppeNumber;
-        }
-        if (data.dateFromIso) {
-          state.dateFrom = data.dateFromIso;
-          dateFromInput.value = data.dateFromIso;
-        }
-        if (data.dateToIso) {
-          state.dateTo = data.dateToIso;
-          dateToInput.value = data.dateToIso;
-        }
-        if (typeof data.months === 'number' && data.months >= 1) {
-          state.billingMonths = Math.round(data.months);
-          billingMonthsInput.value = state.billingMonths;
-        }
-        if (typeof data.prevYearKwh === 'number' && data.prevYearKwh >= 0) {
-          state.prevYearKwh = data.prevYearKwh;
-          prevYearInput.value = data.prevYearKwh;
-        }
-
-        const detectedGroup = ['G11', 'G12', 'G12w', 'G13'].includes(data.tariffGroup) ? data.tariffGroup : 'G11';
-        state.tariffGroup = detectedGroup;
-        tariffSelect.value = detectedGroup;
-
-        if (detectedGroup === 'G11') {
-          if (typeof data.prevReading === 'number') state.readings.all.prev = data.prevReading;
-          if (typeof data.currReading === 'number') state.readings.all.curr = data.currReading;
-        } else if (detectedGroup === 'G12' || detectedGroup === 'G12w') {
-          if (typeof data.prevReadingDay === 'number') state.readings.day.prev = data.prevReadingDay;
-          if (typeof data.currReadingDay === 'number') state.readings.day.curr = data.currReadingDay;
-          if (typeof data.prevReadingNight === 'number') state.readings.night.prev = data.prevReadingNight;
-          if (typeof data.currReadingNight === 'number') state.readings.night.curr = data.currReadingNight;
-        }
-
-        if (typeof data.energyRateNetto === 'number') customEnergyInput.value = data.energyRateNetto.toFixed(4);
-        if (typeof data.tradeFixedNetto === 'number') customTradeFixedInput.value = data.tradeFixedNetto.toFixed(2);
-        if (typeof data.distVarNetto === 'number') customDistVarInput.value = data.distVarNetto.toFixed(4);
-        if (typeof data.qualityRateNetto === 'number') customQualityInput.value = data.qualityRateNetto.toFixed(4);
-
-        const kwhTotal = detectedGroup === 'G11'
-          ? Math.max(0, state.readings.all.curr - state.readings.all.prev)
-          : Math.max(0, state.readings.day.curr - state.readings.day.prev) + Math.max(0, state.readings.night.curr - state.readings.night.prev);
-
-        ocrDetectedTariffBadge.textContent = detectedGroup;
-        ocrDetectedGrid.innerHTML = `
-          <div><span class="text-slate-400">Odczyty:</span> <strong>${
-            data.prevReading !== null && data.currReading !== null
-              ? `${data.prevReading} → ${data.currReading}`
-              : '<span class="text-amber-600">nie odczytano</span>'
-          }</strong></div>
-          <div><span class="text-slate-400">Zużycie / okres:</span> <strong>${kwhTotal} kWh / ${state.billingMonths} mc</strong></div>
-          <div><span class="text-slate-400">Cena energii:</span> <strong>${
-            data.energyRateNetto !== null ? formatRate(data.energyRateNetto, 4) + ' zł' : '<span class="text-amber-600">brak</span>'
-          }</strong></div>
-          <div><span class="text-slate-400">Sieć zmienna:</span> <strong>${
-            data.distVarNetto !== null ? formatRate(data.distVarNetto, 4) + ' zł' : '<span class="text-amber-600">brak</span>'
-          }</strong></div>
-          <div><span class="text-slate-400">Opł. mocowa:</span> <strong>${
-            data.mocowaRateNetto !== null ? formatPLN(data.mocowaRateNetto) + ' zł/mc' : '<span class="text-amber-600">brak</span>'
-          }</strong></div>
-          <div><span class="text-slate-400">Licznik nr:</span> <strong>${
-            data.meterNumber ? data.meterNumber : '<span class="text-amber-600">brak</span>'
-          }</strong></div>
-        `;
-        const rawPreviewEl = document.getElementById('ocrRawTextPreview');
-        if (rawPreviewEl) {
-          rawPreviewEl.textContent = data.rawText || '(Brak odczytanego tekstu)';
-        }
-        ocrSummaryBox.classList.remove('hidden');
-
-        renderMeterInputs();
-        renderInvoice();
-      }
-
-      /**
-       * Przetwarzanie obrazu: skala szarości + progowanie Otsu (automatyczny dobór jasności)
-       */
-      function preprocessInvoiceImageForOcr(dataUrl) {
-        return new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            const targetWidth = Math.max(img.width, 2600);
-            const scale = Math.min(3.5, targetWidth / img.width);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const d = imageData.data;
-            const totalPixels = d.length / 4;
-            const grays = new Uint8Array(totalPixels);
-            const hist = new Uint32Array(256);
-
-            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-              const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-              grays[p] = g;
-              hist[g]++;
-            }
-
-            let sum = 0;
-            for (let t = 0; t < 256; t++) sum += t * hist[t];
-            let sumB = 0, wB = 0, maxVar = 0, threshold = 128;
-            for (let t = 0; t < 256; t++) {
-              wB += hist[t];
-              if (wB === 0) continue;
-              const wF = totalPixels - wB;
-              if (wF === 0) break;
-              sumB += t * hist[t];
-              const mB = sumB / wB;
-              const mF = (sum - sumB) / wF;
-              const varBetween = wB * wF * (mB - mF) * (mB - mF);
-              if (varBetween > maxVar) {
-                maxVar = varBetween;
-                threshold = t;
-              }
-            }
-
-            const low = Math.max(0, threshold - 28);
-            const high = Math.min(255, threshold + 28);
-            const span = Math.max(1, high - low);
-
-            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-              const g = grays[p];
-              let v;
-              if (g <= low) v = 0;
-              else if (g >= high) v = 255;
-              else v = Math.round(((g - low) / span) * 255);
-              d[i] = v;
-              d[i + 1] = v;
-              d[i + 2] = v;
-            }
-            ctx.putImageData(imageData, 0, 0);
-            resolve(canvas.toDataURL('image/png'));
-          };
-          img.onerror = () => resolve(dataUrl);
-          img.src = dataUrl;
-        });
-      }
-
-      /**
-       * Parser faktury TAURON (Tesseract.js PSM 6 - jednolity blok tabelaryczny)
-       */
-      async function analyzeInvoiceLocallyWithTesseract(dataUrl, onProgress) {
-        if (typeof Tesseract === 'undefined') {
-          throw new Error('Nie udało się załadować lokalnego silnika OCR. Sprawdź połączenie z internetem.');
-        }
-
-        const processedUrl = await preprocessInvoiceImageForOcr(dataUrl);
-        const worker = await Tesseract.createWorker('pol', 1, {
-          logger: (m) => {
-            if (onProgress && m.status === 'recognizing text') {
-              onProgress(Math.round((m.progress || 0) * 100));
-            }
-          }
-        });
-        await worker.setParameters({
-          tessedit_pageseg_mode: '6',
-          preserve_interword_spaces: '1'
-        });
-        const ret = await worker.recognize(processedUrl);
-        await worker.terminate();
-
-        const rawText = ret.data.text || '';
-        const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-
-        const parsePlNum = (s) => {
-          if (!s) return null;
-          const normalized = s
-            .replace(/[oOQ]/g, '0')
-            .replace(/[lI|]/g, '1')
-            .replace(/[sS]/g, '5')
-            .replace(/[bB]/g, '8')
-            .replace(/\s+/g, '')
-            .replace(',', '.');
-          const num = parseFloat(normalized);
-          return Number.isFinite(num) ? num : null;
-        };
-
-        // 1. Okres rozliczeniowy (np. 27.09.2026 - 13.11.2026)
-        let dateFromIso = null;
-        let dateToIso = null;
-        const periodMatch = rawText.match(/(\d{2})[.,](\d{2})[.,](20\d{2})\s*[-–—]\s*(\d{2})[.,](\d{2})[.,](20\d{2})/);
-        if (periodMatch) {
-          dateFromIso = `${periodMatch[3]}-${periodMatch[2]}-${periodMatch[1]}`;
-          dateToIso = `${periodMatch[6]}-${periodMatch[5]}-${periodMatch[4]}`;
-        }
-
-        // 2. Numer PPE (18 cyfr zaczynających się od 590)
-        const ppeMatch = rawText.replace(/\s+/g, '').match(/(590\d{15})/);
-        const ppeNumber = ppeMatch ? ppeMatch[1] : null;
-
-        // 3. Numer licznika
-        let meterNumber = null;
-        for (let i = 0; i < lines.length; i++) {
-          if (/licznik/i.test(lines[i])) {
-            const block = lines.slice(i, i + 4).join(' ');
-            const m = block.match(/\b(\d{7,9})\b/);
-            if (m && !m[1].startsWith('590')) {
-              meterNumber = m[1];
-              break;
-            }
-          }
-        }
-        if (!meterNumber) {
-          const fallbackMeter = rawText.match(/\bnr\s*(\d{7,9})\b/i);
-          if (fallbackMeter) meterNumber = fallbackMeter[1];
-        }
-
-        // 4. Wskazania licznika (wiersz z odczytem (F)/(Z)/(O)/(S) lub pary liczb z 4 miejscami po przecinku > 100)
-        let currReading = null;
-        let prevReading = null;
-
-        for (let i = 0; i < lines.length; i++) {
-          if (/\((?:F|Z|O|S)\)/i.test(lines[i]) || /dane\s+techniczno/i.test(lines[i])) {
-            const windowLines = lines.slice(i, i + 4).join(' ');
-            const fourDec = [...windowLines.matchAll(/(\d{1,3}(?:[\s.]\d{3})*[.,]\d{4})\b/g)]
-              .map((m) => parsePlNum(m[1]))
-              .filter((n) => n !== null && n > 10);
-            if (fourDec.length >= 2) {
-              currReading = fourDec[0];
-              prevReading = fourDec[1];
-              break;
-            }
-          }
-        }
-
-        if (currReading === null || prevReading === null) {
-          const upperText = lines.slice(0, Math.ceil(lines.length * 0.45)).join(' ');
-          const candidates = [...upperText.matchAll(/(\d{1,3}(?:[\s.]\d{3})*[.,]\d{4})\b/g)]
-            .map((m) => parsePlNum(m[1]))
-            .filter((n) => n !== null && n >= 100);
-          if (candidates.length >= 2) {
-            currReading = candidates[0];
-            prevReading = candidates[1];
-          }
-        }
-
-        // 5. Wyszukiwanie stawek jednostkowych wyłącznie po dopasowaniu wiersza w tabeli
-        function findRateInTable(keywordRegex, minVal, maxVal) {
-          for (let i = 0; i < lines.length; i++) {
-            if (keywordRegex.test(lines[i])) {
-              const block = lines.slice(i, i + 3).join(' ');
-              const rates = [...block.matchAll(/(\d{1,3}[.,]\d{4,5})\b/g)]
-                .map((m) => parsePlNum(m[1]))
-                .filter((n) => n !== null && n >= minVal && n <= maxVal);
-              if (rates.length > 0) return rates[0];
-            }
-          }
-          return null;
-        }
-
-        const energyRateNetto = findRateInTable(/stawka\s+zmienna\s+ceny/i, 0.15, 2.00);
-        const tradeFixedNetto = findRateInTable(/stawka\s+stała\s+ceny/i, 0.50, 40.00);
-        const distFixedNetto = findRateInTable(/składnik\s+stały\s+stawki/i, 0.50, 35.00);
-        const qualityRateNetto = findRateInTable(/stawka\s+jakościowa/i, 0.005, 0.20);
-        const distVarNetto = findRateInTable(/składnik\s+zmienny\s+stawki/i, 0.05, 0.90);
-        const ozeRateNetto = findRateInTable(/opłata\s+oze/i, 0.0001, 0.05);
-        const cogenRateNetto = findRateInTable(/opłata\s+kogeneracyjna/i, 0.0001, 0.05);
-        const mocowaRateNetto = findRateInTable(/opłata\s+mocowa/i, 0.00, 50.00);
-
-        // 6. Liczba miesięcy opłat stałych (mc)
-        let months = null;
-        const mcMatches = [...rawText.matchAll(/\bmc\s+([1-9]\d?)\b/gi)]
-          .map((m) => parseInt(m[1], 10))
-          .filter((n) => n >= 1 && n <= 12);
-        if (mcMatches.length > 0) {
-          months = Math.max(...mcMatches);
-        } else if (dateFromIso && dateToIso) {
-          months = computePeriodStats(dateFromIso, dateToIso).suggestedMonths;
-        }
-
-        // 7. Grupa taryfowa i nazwa cennika
-        let tariffGroup = 'G11';
-        if (/G12w/i.test(rawText)) tariffGroup = 'G12w';
-        else if (/G12/i.test(rawText)) tariffGroup = 'G12';
-        else if (/G13/i.test(rawText)) tariffGroup = 'G13';
-
-        const cennikMatch = rawText.match(/(EE_[A-Z0-9_.\- ]{8,55})/i);
-        const tariffName = cennikMatch ? cennikMatch[1].trim() : null;
-
-        // 8. Adres punktu poboru
-        const addrMatch = rawText.match(/(?:ul\.|os\.|al\.)\s*[A-ZĄĆĘŁŃÓŚŹŻ0-9\s/.-]{4,55}/i);
-        const address = addrMatch ? addrMatch[0].replace(/\s+/g, ' ').trim().toUpperCase() : null;
-
-        // 9. Zużycie w analogicznym okresie poprzedniego roku
-        const prevYearMatch = rawText.match(/poprzedniego\s+roku[^\d]{0,25}(\d+)\s*kWh/i);
-        const prevYearKwh = prevYearMatch ? parseInt(prevYearMatch[1], 10) : null;
-
-        return {
-          rawText,
-          address,
-          meterNumber,
-          ppeNumber,
-          tariffGroup,
-          tariffName,
-          dateFromIso,
-          dateToIso,
-          months,
-          prevReading,
-          currReading,
-          prevYearKwh,
-          energyRateNetto,
-          tradeFixedNetto,
-          distVarNetto,
-          distFixedNetto,
-          qualityRateNetto,
-          ozeRateNetto,
-          cogenRateNetto,
-          mocowaRateNetto
-        };
-      }
-
-      async function handleInvoiceFile(file) {
-        if (!file) return;
-        const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-        if (!validTypes.includes(file.type)) {
-          ocrPreviewBox.classList.remove('hidden');
-          ocrErrorBox.textContent = 'Nieobsługiwany format pliku. Wybierz zdjęcie JPG, PNG lub WebP.';
-          ocrErrorBox.classList.remove('hidden');
-          return;
-        }
-
-        ocrPreviewBox.classList.remove('hidden');
-        ocrErrorBox.classList.add('hidden');
-        ocrSummaryBox.classList.add('hidden');
-        ocrFileName.textContent = file.name;
-        ocrStatusIndicator.innerHTML = `
-          <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-          </svg>
-          <span id="ocrProgressText">Odczytywanie faktury lokalnie w przeglądarce...</span>
-        `;
-
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-          const dataUrl = ev.target.result;
-          ocrThumbnail.src = dataUrl;
-
-          try {
-            const parsed = await analyzeInvoiceLocallyWithTesseract(dataUrl, (pct) => {
-              const el = document.getElementById('ocrProgressText');
-              if (el) el.textContent = `Rozpoznawanie tekstu faktury (${pct}%)...`;
-            });
-            ocrStatusIndicator.innerHTML = `
-              <span class="text-emerald-600 font-semibold">Odczyt lokalny OCR zakończony pomyślnie</span>
-            `;
-            applyExtractedInvoiceData(parsed);
-          } catch (err) {
-            ocrStatusIndicator.innerHTML = `
-              <span class="text-red-600 font-semibold">Nie udało się odczytać faktury</span>
-            `;
-            ocrErrorBox.textContent = `${err.message} Możesz wprowadzić dane ręcznie w formularzu poniżej.`;
-            ocrErrorBox.classList.remove('hidden');
-          }
-        };
-        reader.readAsDataURL(file);
-      }
-
-      invoiceFileInput.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-          handleInvoiceFile(e.target.files[0]);
-        }
-      });
-
-      ['dragenter', 'dragover'].forEach((evtName) => {
-        ocrDropzone.addEventListener(evtName, (e) => {
-          e.preventDefault();
-          ocrDropzone.classList.add('border-tauron-pink', 'bg-pink-100/70');
-        });
-      });
-
-      ['dragleave', 'drop'].forEach((evtName) => {
-        ocrDropzone.addEventListener(evtName, (e) => {
-          e.preventDefault();
-          ocrDropzone.classList.remove('border-tauron-pink', 'bg-pink-100/70');
-        });
-      });
-
-      ocrDropzone.addEventListener('drop', (e) => {
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-          handleInvoiceFile(e.dataTransfer.files[0]);
-        }
-      });
-
-      document.getElementById('btnClearOcr').addEventListener('click', () => {
-        invoiceFileInput.value = '';
-        ocrPreviewBox.classList.add('hidden');
-        state.ocrExtracted = null;
-        state.rateSourceMode = 'tauron';
-        renderInvoice();
-      });
-
-      // Zdarzenia formularza
       tariffSelect.addEventListener('change', (e) => {
         state.tariffGroup = e.target.value;
         renderMeterInputs();
@@ -1968,8 +1375,6 @@
       [customEnergyInput, customTradeFixedInput, customDistVarInput, customQualityInput].forEach((inp) => {
         inp.addEventListener('input', () => {
           state.customRatesActive = true;
-          state.rateSourceMode = 'tauron';
-          updateRateModeButtons();
           state.customEnergyRate = parseFloat(customEnergyInput.value) || 0;
           state.customTradeFixed = parseFloat(customTradeFixedInput.value) || 0;
           state.customDistVar = parseFloat(customDistVarInput.value) || 0;
@@ -1980,8 +1385,6 @@
 
       document.getElementById('btnResetRates').addEventListener('click', () => {
         state.customRatesActive = false;
-        state.rateSourceMode = 'tauron';
-        updateRateModeButtons();
         const periodRates = getTariffPeriodForDate(state.dateTo || state.dateFrom);
         state.customEnergyRate = periodRates.energyDefault.G11;
         state.customTradeFixed = periodRates.tradeFixed;
