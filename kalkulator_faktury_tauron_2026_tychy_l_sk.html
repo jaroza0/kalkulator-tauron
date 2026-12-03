@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Faktury TAURON 2026 — Tychy (Śląsk)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Czcionka Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            tauron: {
+              pink: '#E20074',
+              darkPink: '#B8005E',
+              lightPink: '#FDF2F8',
+              navy: '#0F172A',
+              slate: '#334155',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Stylizacja wydruku — pozwala zapisać czysty dokument faktury w formacie PDF/A4 */
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .invoice-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 8mm !important;
+      }
+      table {
+        page-break-inside: avoid;
+      }
+    }
+
+    /* Niestandardowe paski przewijania dla tabel na urządzeniach mobilnych */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+
+  <!-- Górny pasek nawigacyjny (ukrywany przy wydruku) -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-tauron-pink flex items-center justify-center text-white font-extrabold text-xl shadow-sm">
+          T
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+              Kalkulator Rozliczenia Energii — TAURON 2026
+            </h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pink-50 text-tauron-pink border border-pink-200">
+              Śląsk • Tychy (Oddział Gliwice)
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            Symulator faktury zgodny ze strukturą TAURON Sprzedaż oraz TAURON Dystrybucja S.A.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          id="btnResetDefault"
+          class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5"
+          title="Przywróć dokładne parametry z przesłanej faktury (530 kWh)"
+        >
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Dane z faktury (530 kWh)
+        </button>
+
+        <button
+          type="button"
+          onclick="window.print()"
+          class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-tauron-pink hover:bg-tauron-darkPink rounded-xl shadow-sm transition flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Drukuj / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Główny kontener aplikacji -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEWA KOLUMNA: Panel sterowania i wprowadzania odczytów -->
+      <section class="no-print lg:col-span-5 space-y-5">
+
+        <!-- Karta 0: Wczytaj zdjęcie lub skan faktury (AI OCR) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-tauron-pink text-white flex items-center justify-center font-bold text-sm shadow-sm">0</span>
+              <div>
+                <h2 class="font-bold text-slate-900 text-base leading-tight">Wczytaj zdjęcie lub skan faktury (AI OCR)</h2>
+                <p class="text-[11px] text-slate-500">Automatyczne uzupełnianie danych i stawek ze zdjęcia</p>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-tauron-pink border border-pink-200">
+              AI Gemini
+            </span>
+          </div>
+
+          <!-- Strefa Drag & Drop -->
+          <div
+            id="ocrDropZone"
+            tabindex="0"
+            role="button"
+            aria-label="Przeciągnij zdjęcie faktury lub kliknij, aby wybrać plik"
+            class="relative group border-2 border-dashed border-slate-300 hover:border-tauron-pink focus:border-tauron-pink bg-slate-50/80 hover:bg-pink-50/30 rounded-xl p-4 text-center cursor-pointer transition outline-none"
+          >
+            <input
+              type="file"
+              id="ocrFileInput"
+              accept="image/jpeg,image/png,image/webp"
+              class="hidden"
+            />
+            <div class="flex flex-col items-center justify-center gap-1.5">
+              <div class="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-tauron-pink group-hover:scale-105 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div class="text-xs font-semibold text-slate-800">
+                Przeciągnij zdjęcie / skan tutaj lub <span class="text-tauron-pink underline">wybierz plik</span>
+              </div>
+              <div class="text-[11px] text-slate-400">
+                Obsługiwane formaty: JPG, PNG, WebP
+              </div>
+            </div>
+          </div>
+
+          <!-- Przycisk wczytania przykładowej faktury z rozmowy -->
+          <div class="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              id="btnLoadSampleOcr"
+              class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-4 h-4 text-tauron-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Wczytaj przykładową fakturę z rozmowy
+            </button>
+          </div>
+
+          <!-- Podgląd miniatury i wskaźnik postępu analizy AI -->
+          <div id="ocrPreviewBox" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+            <div class="flex items-center gap-3">
+              <img
+                id="ocrThumbnail"
+                src=""
+                alt="Miniatura wgranej faktury"
+                class="w-16 h-16 object-cover rounded-lg border border-slate-300 bg-white shrink-0"
+              />
+              <div class="min-w-0 flex-1">
+                <div id="ocrFileName" class="text-xs font-bold text-slate-800 truncate">faktura.jpg</div>
+                <div id="ocrStatusIndicator" class="mt-1 flex items-center gap-1.5 text-xs font-medium text-tauron-pink">
+                  <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                  </svg>
+                  <span>Analizowanie faktury przez AI...</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                id="btnClearOcr"
+                title="Usuń podgląd"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 transition"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Komunikat błędu OCR -->
+            <div id="ocrErrorBox" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-[11px] text-red-700 leading-relaxed"></div>
+
+            <!-- Podsumowanie rozpoznanych pól z OCR -->
+            <div id="ocrSummaryBox" class="hidden pt-2.5 border-t border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Rozpoznane dane z faktury:
+                </span>
+                <span id="ocrDetectedTariffBadge" class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono text-[10px] font-bold">G11</span>
+              </div>
+
+              <div id="ocrDetectedGrid" class="grid grid-cols-2 gap-1.5 text-[11px] bg-white p-2.5 rounded-lg border border-slate-200"></div>
+
+              <!-- Przełącznik trybu stawek: ze zdjęcia vs taryfa TAURON 2026 -->
+              <div class="space-y-1">
+                <div class="text-[11px] font-semibold text-slate-600">Tryb naliczania stawek:</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    id="btnRateModeOcr"
+                    class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border border-tauron-pink bg-pink-50 text-tauron-pink transition text-center"
+                  >
+                    Stawki ze zdjęcia
+                  </button>
+                  <button
+                    type="button"
+                    id="btnRateModeTauron"
+                    class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 transition text-center"
+                  >
+                    Taryfa TAURON 2026
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Karta 1: Wskazania licznika -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-pink-50 text-tauron-pink flex items-center justify-center font-bold text-sm">1</span>
+              <h2 class="font-bold text-slate-900 text-base">Odczyty licznika (kWh)</h2>
+            </div>
+            <span id="badgeTotalKwh" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Zużycie: 530 kWh
+            </span>
+          </div>
+
+          <!-- Szybkie presety zużycia -->
+          <div class="mb-4">
+            <label class="block text-xs font-medium text-slate-500 mb-1.5">Szybkie przykłady zużycia:</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-preset="invoice" class="preset-btn px-2.5 py-2 text-xs font-semibold rounded-xl border border-tauron-pink bg-pink-50 text-tauron-pink transition text-center">
+                Twoja faktura<br><span class="font-normal opacity-80">530 kWh / 2 mc</span>
+              </button>
+              <button type="button" data-preset="small" class="preset-btn px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition text-center">
+                Mieszkanie<br><span class="font-normal text-slate-500">210 kWh / 2 mc</span>
+              </button>
+              <button type="button" data-preset="house" class="preset-btn px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition text-center">
+                Dom / Ogrzew.<br><span class="font-normal text-slate-500">1 250 kWh / 2 mc</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pola odczytów dla taryfy 1-strefowej (G11) -->
+          <div id="singleZoneInputs" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="prevReading" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Wskazanie poprzednie
+                </label>
+                <div class="relative">
+                  <input
+                    type="number"
+                    id="prevReading"
+                    value="16271"
+                    min="0"
+                    step="1"
+                    class="w-full px-3 py-2.5 pr-12 text-sm font-mono font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink focus:border-tauron-pink outline-none transition"
+                  />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">kWh</span>
+                </div>
+              </div>
+
+              <div>
+                <label for="currReading" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Wskazanie bieżące
+                </label>
+                <div class="relative">
+                  <input
+                    type="number"
+                    id="currReading"
+                    value="16801"
+                    min="0"
+                    step="1"
+                    class="w-full px-3 py-2.5 pr-12 text-sm font-mono font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink focus:border-tauron-pink outline-none transition"
+                  />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">kWh</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="multiplier" class="block text-xs font-medium text-slate-600 mb-1">
+                  Mnożna licznika
+                </label>
+                <input
+                  type="number"
+                  id="multiplier"
+                  value="1"
+                  min="1"
+                  step="1"
+                  class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink outline-none"
+                />
+              </div>
+              <div>
+                <label for="losses" class="block text-xs font-medium text-slate-600 mb-1">
+                  Straty (kWh)
+                </label>
+                <input
+                  type="number"
+                  id="losses"
+                  value="0"
+                  min="0"
+                  step="1"
+                  class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Pola odczytów dla taryf wielostrefowych (G12, G12w, G13) -->
+          <div id="multiZoneInputs" class="hidden space-y-3">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+              Wybrano taryfę wielostrefową. Wpisz stany licznika dla poszczególnych stref lub skorzystaj z podziału procentowego poniżej.
+            </div>
+
+            <div id="zoneInputsContainer" class="space-y-3"></div>
+
+            <!-- Szybki podział procentowy dla taryf wielostrefowych -->
+            <div class="pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-slate-600">Symulacja udziału strefy tańszej (noc/weekend):</span>
+                <span id="offPeakPercentLabel" class="font-bold text-tauron-pink">40%</span>
+              </div>
+              <input
+                type="range"
+                id="offPeakSlider"
+                min="0"
+                max="80"
+                value="40"
+                step="5"
+                class="w-full accent-tauron-pink cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <!-- Komunikat walidacji jeśli wskazanie bieżące < poprzednie -->
+          <div id="readingError" class="hidden mt-3 p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+            Uwaga: Wskazanie bieżące jest mniejsze niż poprzednie. Zużycie zostało wyzerowane.
+          </div>
+        </div>
+
+        <!-- Karta 2: Taryfa i parametry umowy (Tauron Oddział Gliwice / Tychy) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-pink-50 text-tauron-pink flex items-center justify-center font-bold text-sm">2</span>
+            <h2 class="font-bold text-slate-900 text-base">Taryfa i parametry umowy (2026)</h2>
+          </div>
+
+          <!-- Wybór taryfy / cennika -->
+          <div>
+            <label for="tariffSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+              Grupa taryfowa i cennik TAURON Sprzedaż
+            </label>
+            <select
+              id="tariffSelect"
+              class="w-full px-3 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink focus:border-tauron-pink outline-none"
+            >
+              <option value="G11_INVOICE" selected>G11 — Cennik z faktury (EE_MSPg GKR10 • 0,4930 zł netto)</option>
+              <option value="G11_URE">G11 — Taryfa URE TAURON 2026 (0,4970 zł netto)</option>
+              <option value="G12">G12 — Dwustrefowa dzień/noc (0,5430 / 0,4130 zł netto)</option>
+              <option value="G12w">G12w — Weekendowa + noce (0,6220 / 0,4210 zł netto)</option>
+              <option value="G13">G13 — Trzystrefowa (0,4730 / 0,7800 / 0,4230 zł netto)</option>
+            </select>
+          </div>
+
+          <!-- Liczba miesięcy i układ pomiarowy -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="monthsCount" class="block text-xs font-semibold text-slate-700">
+                  Liczba miesięcy (stałe)
+                </label>
+                <label class="inline-flex items-center gap-1 text-[11px] text-slate-500 cursor-pointer select-none" title="Automatycznie wylicz liczbę miesięcy na podstawie okresu rozliczeniowego">
+                  <input type="checkbox" id="autoMonthsCheckbox" checked class="w-3.5 h-3.5 rounded text-tauron-pink focus:ring-tauron-pink" />
+                  <span>Auto z dat</span>
+                </label>
+              </div>
+              <select
+                id="monthsCount"
+                class="w-full px-3 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink outline-none"
+              >
+                <option value="1">1 miesiąc (1 mc)</option>
+                <option value="2" selected>2 miesiące (2 mc — jak na fakturze)</option>
+                <option value="3">3 miesiące (3 mc)</option>
+                <option value="4">4 miesiące (4 mc)</option>
+                <option value="5">5 miesięcy (5 mc)</option>
+                <option value="6">6 miesięcy (6 mc)</option>
+                <option value="12">12 miesięcy (12 mc)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="phaseType" class="block text-xs font-semibold text-slate-700 mb-1">
+                Układ pomiarowy (licznik)
+              </label>
+              <select
+                id="phaseType"
+                class="w-full px-3 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink outline-none"
+              >
+                <option value="1F" selected>1-fazowy (7,38 zł/mc netto)</option>
+                <option value="3F">3-fazowy (10,86 zł/mc netto)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Próg opłaty mocowej 2026 -->
+          <div>
+            <label for="capacityTier" class="block text-xs font-semibold text-slate-700 mb-1">
+              Próg opłaty mocowej (roczne zużycie wg URE 2026)
+            </label>
+            <select
+              id="capacityTier"
+              class="w-full px-3 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink outline-none"
+            >
+              <option value="TIER1">Poniżej 500 kWh/rok — 4,29 zł/mc netto</option>
+              <option value="TIER2">500 – 1 200 kWh/rok — 10,31 zł/mc netto</option>
+              <option value="TIER3" selected>1 200 – 2 800 kWh/rok — 17,18 zł/mc netto (z faktury)</option>
+              <option value="TIER4">Powyżej 2 800 kWh/rok — 24,05 zł/mc netto</option>
+            </select>
+          </div>
+
+          <!-- Cykl rozliczeniowy (opłata abonamentowa) -->
+          <div>
+            <label for="subscriptionCycle" class="block text-xs font-semibold text-slate-700 mb-1">
+              Stawka opłaty abonamentowej (cykl rozliczeniowy)
+            </label>
+            <select
+              id="subscriptionCycle"
+              class="w-full px-3 py-2.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink outline-none"
+            >
+              <option value="0" selected>0,00 zł/mc netto (e-faktura / cennik promocyjny)</option>
+              <option value="4.56">Cykl 1-miesięczny — 4,56 zł/mc netto</option>
+              <option value="2.28">Cykl 2-miesięczny — 2,28 zł/mc netto</option>
+              <option value="0.76">Cykl 6-miesięczny — 0,76 zł/mc netto</option>
+              <option value="0.38">Cykl 12-miesięczny — 0,38 zł/mc netto</option>
+            </select>
+          </div>
+
+          <!-- Przełącznik własnych stawek -->
+          <div class="pt-2 border-t border-slate-100">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="toggleCustomRates" class="w-4 h-4 rounded text-tauron-pink focus:ring-tauron-pink" />
+              <span class="text-xs font-semibold text-slate-700">Edytuj ręcznie ceny jednostkowe netto (opcjonalnie)</span>
+            </label>
+
+            <div id="customRatesPanel" class="hidden mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-slate-600 mb-0.5">Sprzedaż zmienna (zł/kWh)</label>
+                  <input type="number" id="customEnergyRate" step="0.0001" value="0.4930" class="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-slate-600 mb-0.5">Opłata handlowa stała (zł/mc)</label>
+                  <input type="number" id="customTradeFixed" step="0.01" value="9.99" class="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-slate-600 mb-0.5">Dystrybucja zmienna (zł/kWh)</label>
+                  <input type="number" id="customDistVar" step="0.0001" value="0.2464" class="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-slate-600 mb-0.5">Dystrybucja stała (zł/mc)</label>
+                  <input type="number" id="customDistFixed" step="0.01" value="7.38" class="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-slate-600 mb-0.5">Stawka jakościowa (zł/kWh)</label>
+                  <input type="number" id="customQualityRate" step="0.0001" value="0.0332" class="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-slate-600 mb-0.5">Opłata OZE (zł/kWh)</label>
+                  <input type="number" id="customOzeRate" step="0.0001" value="0.0073" class="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-slate-600 mb-0.5">Opłata kogeneracyjna (zł/kWh)</label>
+                  <input type="number" id="customCogenRate" step="0.0001" value="0.0030" class="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-slate-600 mb-0.5">Opłata mocowa (zł/mc)</label>
+                  <input type="number" id="customMocowaRate" step="0.01" value="17.18" class="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Karta 3: Adres punktu poboru (PPE) i okres rozliczeniowy -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-pink-50 text-tauron-pink flex items-center justify-center font-bold text-sm">3</span>
+              <h2 class="font-bold text-slate-900 text-base">Adres punktu poboru i okres</h2>
+            </div>
+            <span id="periodDaysBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+              48 dni • 2 mc
+            </span>
+          </div>
+
+          <!-- Adres punktu poboru -->
+          <div>
+            <label for="inputAddress" class="block text-xs font-semibold text-slate-700 mb-1">
+              Adres punktu poboru (Tychy)
+            </label>
+            <input
+              type="text"
+              id="inputAddress"
+              value="UL. LEGIONÓW POLSKICH, 43-100 TYCHY"
+              placeholder="Wpisz adres punktu poboru..."
+              class="w-full px-3 py-2 text-xs sm:text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink focus:border-tauron-pink outline-none transition"
+            />
+          </div>
+
+          <!-- Okres rozliczeniowy (daty Od / Do) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="inputDateFrom" class="block text-xs font-semibold text-slate-700 mb-1">
+                Okres rozliczeniowy — Od
+              </label>
+              <input
+                type="date"
+                id="inputDateFrom"
+                value="2026-09-27"
+                class="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink focus:border-tauron-pink outline-none transition"
+              />
+            </div>
+            <div>
+              <label for="inputDateTo" class="block text-xs font-semibold text-slate-700 mb-1">
+                Okres rozliczeniowy — Do (odczyt)
+              </label>
+              <input
+                type="date"
+                id="inputDateTo"
+                value="2026-11-13"
+                class="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink focus:border-tauron-pink outline-none transition"
+              />
+            </div>
+          </div>
+
+          <!-- Numer licznika oraz numer PPE -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="inputMeterNo" class="block text-xs font-medium text-slate-600 mb-1">
+                Nr licznika
+              </label>
+              <input
+                type="text"
+                id="inputMeterNo"
+                value="83535895"
+                class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink outline-none"
+              />
+            </div>
+            <div>
+              <label for="inputPpe" class="block text-xs font-medium text-slate-600 mb-1">
+                Nr punktu poboru (PPE)
+              </label>
+              <input
+                type="text"
+                id="inputPpe"
+                value="590322400601276258"
+                class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-tauron-pink outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Karta 4: Porównywarka taryf TAURON dla tego samego zużycia -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-pink-50 text-tauron-pink flex items-center justify-center font-bold text-sm">4</span>
+              <h2 class="font-bold text-slate-900 text-base">Porównanie taryf TAURON 2026</h2>
+            </div>
+            <span id="compKwhLabel" class="text-xs font-mono font-bold text-slate-600">530 kWh</span>
+          </div>
+          <p class="text-xs text-slate-500">
+            Symulacja łącznego rachunku brutto dla identycznego zużycia i liczby miesięcy w innych taryfach TAURON (Oddział Gliwice / Tychy):
+          </p>
+          <div id="tariffComparisonList" class="space-y-2 text-xs"></div>
+        </div>
+
+      </section>
+
+      <!-- PRAWA KOLUMNA: Podgląd wygenerowanej faktury -->
+      <section class="print-container lg:col-span-7 space-y-4">
+
+        <!-- Pasek podsumowania kosztów (ukrywany przy wydruku) -->
+        <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Podsumowanie rozliczenia</span>
+              <div class="flex items-baseline gap-2.5 flex-wrap">
+                <span id="topTotalBrutto" class="text-2xl font-extrabold text-tauron-pink font-mono">595,37 zł</span>
+                <span class="text-xs text-slate-500">brutto (<span id="topTotalNetto" class="font-mono font-semibold">484,04 zł</span> netto + VAT 23%)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <div id="prevYearDiffBadge" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                vs. rok ubiegły (210 kWh): +320 kWh
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 font-mono">
+                Śr. <span id="topAvgKwh">1,12</span> zł/kWh
+              </div>
+            </div>
+          </div>
+
+          <!-- Pasek struktury kosztów (Sprzedaż / Dystrybucja / VAT) -->
+          <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden flex" id="costBarTrack"></div>
+          <div class="grid grid-cols-3 gap-2 mt-2.5 text-[11px]" id="costBarLabels"></div>
+        </div>
+
+        <!-- ARKUSZ FAKTURY (odwzorowanie dokumentu TAURON) -->
+        <div class="invoice-sheet bg-white rounded-2xl shadow-md border border-slate-300 p-5 sm:p-7 text-slate-900">
+
+          <!-- Nagłówek dokumentu -->
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-tauron-pink">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2.5 mb-2">
+                <span class="inline-block px-2.5 py-0.5 bg-tauron-pink text-white font-extrabold text-sm tracking-wider rounded">
+                  TAURON
+                </span>
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  Oddział w Gliwicach • Rejon Tychy
+                </span>
+              </div>
+              <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs items-center">
+                <dt class="text-slate-500 font-medium">Adres punktu poboru:</dt>
+                <dd class="min-w-0">
+                  <input
+                    type="text"
+                    id="invAddressInput"
+                    value="UL. LEGIONÓW POLSKICH, 43-100 TYCHY"
+                    title="Kliknij, aby edytować adres bezpośrednio na fakturze"
+                    class="w-full font-bold text-slate-900 bg-transparent hover:bg-pink-50/70 focus:bg-pink-50 px-1.5 py-0.5 -ml-1.5 rounded border border-transparent hover:border-pink-200 focus:border-tauron-pink outline-none transition"
+                  />
+                </dd>
+
+                <dt class="text-slate-500 font-medium">Rozliczenie za okres:</dt>
+                <dd class="flex flex-wrap items-center gap-1.5">
+                  <span id="invPeriod" class="font-bold text-slate-900">27.09.2026 - 13.11.2026</span>
+                  <button
+                    type="button"
+                    id="btnFocusPeriod"
+                    class="no-print inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-tauron-pink bg-pink-50 hover:bg-pink-100 border border-pink-200 transition"
+                    title="Zmień daty okresu rozliczeniowego"
+                  >
+                    Zmień okres
+                  </button>
+                </dd>
+
+                <dt class="text-slate-500 font-medium">Nazwa cennika:</dt>
+                <dd id="invTariffName" class="font-semibold text-slate-800">EE_MSPg GKR10 B_las GZE_P2_Q4_01.01.25-31.12.26</dd>
+              </dl>
+            </div>
+
+            <div class="sm:text-right bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+              <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Symulacja rozliczenia</div>
+              <div class="text-lg font-extrabold text-tauron-pink font-mono" id="invHeaderTotal">595,37 zł</div>
+              <div class="text-[11px] text-slate-500">Typ odczytu: <strong>F - fizyczny</strong></div>
+            </div>
+          </div>
+
+          <p id="invPrevYearNote" class="text-[11px] text-slate-500 mt-2 mb-4">
+            Typ odczytu: F - fizyczny, O - odbiorcy, S - szacunkowy, Z - zdalny • Zużycie energii elektrycznej w analogicznym okresie poprzedniego roku wyniosło <strong>210 kWh</strong>.
+          </p>
+
+          <!-- SEKCJA 1: Dane techniczno - rozliczeniowe -->
+          <div class="mb-5">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900 mb-1.5">
+              Dane techniczno - rozliczeniowe
+            </h3>
+            <div class="table-scroll overflow-x-auto border border-slate-300 rounded-lg">
+              <table class="w-full text-[11px] sm:text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
+                    <th class="py-2 px-2.5 text-left font-semibold border-r border-slate-300">Licznik nr / Strefa</th>
+                    <th class="py-2 px-2 text-center font-semibold border-r border-slate-300">Data odczytu</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Wskazanie Bieżące</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Wskazanie Poprzednie</th>
+                    <th class="py-2 px-2 text-center font-semibold border-r border-slate-300">Mnożna</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Ilość (kWh)</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Straty</th>
+                    <th class="py-2 px-2.5 text-right font-semibold">Razem (kWh)</th>
+                  </tr>
+                </thead>
+                <tbody id="techTableBody" class="divide-y divide-slate-200 font-mono"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SEKCJA 2: Rozliczenie sprzedaży energii elektrycznej -->
+          <div class="mb-5">
+            <h3 id="saleSectionTitle" class="text-xs sm:text-sm font-bold text-slate-900 mb-1.5">
+              Rozliczenie sprzedaży energii elektrycznej za okres od 27.09.2026 do 13.11.2026
+            </h3>
+            <div class="table-scroll overflow-x-auto border border-slate-300 rounded-lg">
+              <table class="w-full text-[11px] sm:text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
+                    <th class="py-2 px-2.5 text-left font-semibold border-r border-slate-300">Opis / Strefa</th>
+                    <th class="py-2 px-2 text-center font-semibold border-r border-slate-300">Jedn. miary</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Ilość</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Cena jedn. netto (zł)</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Wartość netto (zł)</th>
+                    <th class="py-2 px-1.5 text-center font-semibold border-r border-slate-300">VAT (%)</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Podatek VAT (zł)</th>
+                    <th class="py-2 px-2.5 text-right font-semibold">Wartość brutto (zł)</th>
+                  </tr>
+                </thead>
+                <tbody id="saleTableBody" class="divide-y divide-slate-200"></tbody>
+                <tfoot id="saleTableFoot" class="bg-slate-100 font-bold border-t-2 border-slate-300"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- SEKCJA 3: Rozliczenie opłat za usługi dystrybucji -->
+          <div class="mb-5">
+            <h3 id="distSectionTitle" class="text-xs sm:text-sm font-bold text-slate-900 mb-1.5">
+              Rozliczenie opłat za usługi dystrybucji za okres od 27.09.2026 do 13.11.2026
+            </h3>
+            <div class="table-scroll overflow-x-auto border border-slate-300 rounded-lg">
+              <table class="w-full text-[11px] sm:text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
+                    <th class="py-2 px-2.5 text-left font-semibold border-r border-slate-300">Opis / Strefa</th>
+                    <th class="py-2 px-2 text-center font-semibold border-r border-slate-300">Jedn. miary</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Ilość</th>
+                    <th class="py-2 px-1.5 text-center font-semibold border-r border-slate-300">Wsp.</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Cena jedn. netto (zł)</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Wartość netto (zł)</th>
+                    <th class="py-2 px-1.5 text-center font-semibold border-r border-slate-300">VAT (%)</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Podatek VAT (zł)</th>
+                    <th class="py-2 px-2.5 text-right font-semibold">Wartość brutto (zł)</th>
+                  </tr>
+                </thead>
+                <tbody id="distTableBody" class="divide-y divide-slate-200"></tbody>
+                <tfoot id="distTableFoot" class="bg-slate-100 font-bold border-t-2 border-slate-300"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- SEKCJA 4: Zestawienie ilościowe i wartościowe (Podsumowanie PPE) -->
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900 mb-1.5">
+              Zestawienie ilościowe i wartościowe sprzedaży energii elektrycznej i usług dystrybucji dla poszczególnych punktów poboru
+            </h3>
+            <div class="table-scroll overflow-x-auto border border-slate-300 rounded-lg">
+              <table class="w-full text-[11px] sm:text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
+                    <th class="py-2 px-2 text-center font-semibold border-r border-slate-300">Lp.</th>
+                    <th class="py-2 px-2.5 text-left font-semibold border-r border-slate-300">Nr punktu poboru PPE</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Wartość netto (zł)</th>
+                    <th class="py-2 px-1.5 text-center font-semibold border-r border-slate-300">Stawka VAT (%)</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Kwota VAT (zł)</th>
+                    <th class="py-2 px-2 text-right font-semibold border-r border-slate-300">Wartość brutto (zł)</th>
+                    <th class="py-2 px-2.5 text-right font-semibold">Zużycie (kWh)</th>
+                  </tr>
+                </thead>
+                <tbody id="summaryTableBody" class="divide-y divide-slate-200 font-mono"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Informacja prawno-taryfowa w stopce faktury -->
+          <div class="mt-4 pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px] text-slate-500">
+            <div>
+              Stawki dystrybucyjne wg Taryfy TAURON Dystrybucja S.A. 2026 (Obszar Gliwicki / Tychy). Podatek VAT 23%.
+            </div>
+            <div class="font-mono">
+              Akcyza (5,00 zł/MWh) zawarta w cenie energii czynnej.
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Baza stawek TAURON Sprzedaż oraz TAURON Dystrybucja S.A. (Oddział Gliwice / Śląsk — Tychy) na 2026 r.
+     * Wszystkie stawki jednostkowe podane w zł netto (bez VAT 23%).
+     */
+    const TAURON_TARIFFS_2026 = {
+      G11_INVOICE: {
+        id: 'G11_INVOICE',
+        shortName: 'G11 (Cennik z faktury)',
+        fullName: 'EE_MSPg GKR10 B_las GZE_P2_Q4_01.01.25-31.12.26',
+        zones: [
+          {
+            key: 'total',
+            label: 'całodobowa',
+            saleRate: 0.49300,
+            distVarRate: 0.24640,
+            defaultPrev: 16271,
+            defaultCurr: 16801,
+            share: 1.0
+          }
+        ],
+        tradeFixedRate: 9.9900, // Stawka stała ceny (opłata handlowa netto/mc)
+      },
+      G11_URE: {
+        id: 'G11_URE',
+        shortName: 'G11 (Taryfa URE 2026)',
+        fullName: 'Taryfa Sprzedawcy TAURON Sprzedaż G11 (URE 2026)',
+        zones: [
+          {
+            key: 'total',
+            label: 'całodobowa',
+            saleRate: 0.49700,
+            distVarRate: 0.24640,
+            defaultPrev: 16271,
+            defaultCurr: 16801,
+            share: 1.0
+          }
+        ],
+        tradeFixedRate: 0.0000, // W taryfie URE brak opłaty handlowej (obowiązuje tylko abonament OSD)
+      },
+      G12: {
+        id: 'G12',
+        shortName: 'G12 (Dwustrefowa)',
+        fullName: 'Taryfa G12 — Strefa dzienna i nocna (TAURON Gliwice/Tychy 2026)',
+        zones: [
+          {
+            key: 'day',
+            label: 'dzienna (strefa I)',
+            saleRate: 0.54300,
+            distVarRate: 0.28410,
+            defaultPrev: 10000,
+            defaultCurr: 10318,
+            share: 0.60
+          },
+          {
+            key: 'night',
+            label: 'nocna (strefa II)',
+            saleRate: 0.41300,
+            distVarRate: 0.05580,
+            defaultPrev: 6271,
+            defaultCurr: 6483,
+            share: 0.40
+          }
+        ],
+        tradeFixedRate: 9.9900,
+      },
+      G12w: {
+        id: 'G12w',
+        shortName: 'G12w (Weekendowa)',
+        fullName: 'Taryfa G12w — Dni robocze i weekendy/noce (TAURON Gliwice/Tychy 2026)',
+        zones: [
+          {
+            key: 'peak',
+            label: 'szczytowa (dni robocze)',
+            saleRate: 0.62200,
+            distVarRate: 0.32980,
+            defaultPrev: 10000,
+            defaultCurr: 10292,
+            share: 0.55
+          },
+          {
+            key: 'offpeak',
+            label: 'pozaszczytowa (noce i weekendy)',
+            saleRate: 0.42100,
+            distVarRate: 0.05120,
+            defaultPrev: 6271,
+            defaultCurr: 6509,
+            share: 0.45
+          }
+        ],
+        tradeFixedRate: 9.9900,
+      },
+      G13: {
+        id: 'G13',
+        shortName: 'G13 (Trzystrefowa)',
+        fullName: 'Taryfa G13 — Szczyt przedpołudniowy, popołudniowy i reszta doby (2026)',
+        zones: [
+          {
+            key: 'morning',
+            label: 'szczyt przedpołudniowy',
+            saleRate: 0.47300,
+            distVarRate: 0.19200,
+            defaultPrev: 5000,
+            defaultCurr: 5133,
+            share: 0.25
+          },
+          {
+            key: 'afternoon',
+            label: 'szczyt popołudniowy',
+            saleRate: 0.78000,
+            distVarRate: 0.34200,
+            defaultPrev: 5000,
+            defaultCurr: 5106,
+            share: 0.20
+          },
+          {
+            key: 'other',
+            label: 'pozostałe godziny doby',
+            saleRate: 0.42300,
+            distVarRate: 0.04100,
+            defaultPrev: 6271,
+            defaultCurr: 6562,
+            share: 0.55
+          }
+        ],
+        tradeFixedRate: 9.9900,
+      }
+    };
+
+    // Stałe ogólnopolskie i regionalne (TAURON Dystrybucja Oddział Gliwice / Tychy 2026)
+    const DIST_COMMON_2026 = {
+      qualityRate: 0.03320,      // Stawka jakościowa (zł/kWh netto)
+      ozeRate: 0.00730,          // Opłata OZE (zł/kWh netto - 7,30 zł/MWh)
+      cogenRate: 0.00300,        // Opłata kogeneracyjna (zł/kWh netto - 3,00 zł/MWh)
+      fixedNetwork1F: 7.3800,    // Składnik stały stawki sieciowej 1-fazowy (zł/mc netto)
+      fixedNetwork3F: 10.8600,   // Składnik stały stawki sieciowej 3-fazowy (zł/mc netto)
+      capacityRates: {
+        TIER1: 4.2900,           // < 500 kWh/rok
+        TIER2: 10.3100,          // 500 - 1200 kWh/rok
+        TIER3: 17.1800,          // 1200 - 2800 kWh/rok (wartość z faktury użytkownika)
+        TIER4: 24.0500           // > 2800 kWh/rok
+      },
+      vatRate: 0.23
+    };
+
+    // Stan aplikacji
+    let state = {
+      tariffId: 'G11_INVOICE',
+      prevReading: 16271,
+      currReading: 16801,
+      multiplier: 1,
+      losses: 0,
+      zoneReadings: {
+        day: { prev: 10000, curr: 10318 },
+        night: { prev: 6271, curr: 6483 },
+        peak: { prev: 10000, curr: 10292 },
+        offpeak: { prev: 6271, curr: 6509 },
+        morning: { prev: 5000, curr: 5133 },
+        afternoon: { prev: 5000, curr: 5106 },
+        other: { prev: 6271, curr: 6562 }
+      },
+      months: 2,
+      phase: '1F',
+      capacityTier: 'TIER3',
+      subscriptionRate: 0,
+      customRatesEnabled: false,
+      customRates: {
+        energyVar: 0.4930,
+        tradeFixed: 9.99,
+        distVar: 0.2464,
+        distFixed: 7.38,
+        quality: 0.0332,
+        oze: 0.0073,
+        cogen: 0.0030,
+        mocowa: 17.18
+      },
+      customTariffName: '',
+      prevYearKwh: 210,
+      ocrData: null,
+      ocrRateMode: 'ocr', // 'ocr' | 'tauron'
+      address: 'UL. LEGIONÓW POLSKICH, 43-100 TYCHY',
+      meterNo: '83535895',
+      ppe: '590322400601276258',
+      dateFromIso: '2026-09-27',
+      dateToIso: '2026-11-13',
+      autoMonthsFromPeriod: true
+    };
+
+    // Formatowanie daty ISO (YYYY-MM-DD) do polskiego formatu DD.MM.RRRR
+    function formatIsoToPl(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return '27.09.2026';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    // Wyliczanie liczby dni i sugerowanej liczby miesięcy rozliczeniowych
+    function computePeriodStats(fromIso, toIso) {
+      const d1 = new Date(`${fromIso}T00:00:00`);
+      const d2 = new Date(`${toIso}T00:00:00`);
+      if (isNaN(d1.getTime()) || isNaN(d2.getTime()) || d2 < d1) {
+        return { days: 1, suggestedMonths: 1 };
+      }
+      const diffMs = d2.getTime() - d1.getTime();
+      const days = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
+      const suggestedMonths = Math.max(1, Math.round(days / 30));
+      return { days, suggestedMonths };
+    }
+
+    // Funkcje pomocnicze do zaokrągleń księgowych i formatowania po polsku
+    function round2(val) {
+      return Math.round((val + Number.EPSILON) * 100) / 100;
+    }
+
+    function fmtMoney(val) {
+      return val.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtRate(val) {
+      return val.toLocaleString('pl-PL', { minimumFractionDigits: 4, maximumFractionDigits: 5 });
+    }
+
+    function fmtInt(val) {
+      return Math.round(val).toLocaleString('pl-PL');
+    }
+
+    function fmtReading(val) {
+      return val.toLocaleString('pl-PL', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    }
+
+    /**
+     * Oblicza wszystkie pozycje rozliczeniowe faktury TAURON (sprzedaż, dystrybucja, VAT 23%, sumy PPE).
+     */
+    function calculateBill(overrideTariffId = null, overrideTotalKwh = null) {
+      const tariffId = overrideTariffId || state.tariffId;
+      const tariff = TAURON_TARIFFS_2026[tariffId] || TAURON_TARIFFS_2026.G11_INVOICE;
+      const useCustom = !overrideTariffId && state.customRatesEnabled;
+      const months = Math.max(1, state.months);
+      const vatRate = DIST_COMMON_2026.vatRate;
+
+      const zoneResults = [];
+      let totalKwh = 0;
+
+      if (overrideTotalKwh !== null) {
+        totalKwh = Math.max(0, overrideTotalKwh);
+        tariff.zones.forEach((z) => {
+          const zKwh = Math.round(totalKwh * z.share);
+          zoneResults.push({
+            key: z.key,
+            label: z.label,
+            prev: z.defaultPrev,
+            curr: z.defaultPrev + zKwh,
+            multiplier: 1,
+            qty: zKwh,
+            losses: 0,
+            totalKwh: zKwh,
+            saleRate: z.saleRate,
+            distVarRate: z.distVarRate
+          });
+        });
+        // Korekta zaokrągleń strefowych do dokładnego overrideTotalKwh
+        const sumZones = zoneResults.reduce((acc, r) => acc + r.totalKwh, 0);
+        if (zoneResults.length > 0 && sumZones !== totalKwh) {
+          zoneResults[0].totalKwh += totalKwh - sumZones;
+          zoneResults[0].qty = zoneResults[0].totalKwh;
+          zoneResults[0].curr = zoneResults[0].prev + zoneResults[0].qty;
+        }
+      } else if (tariff.zones.length === 1) {
+        const z = tariff.zones[0];
+        const rawDiff = Math.max(0, state.currReading - state.prevReading);
+        const qty = rawDiff * state.multiplier;
+        const zTotal = qty + state.losses;
+        totalKwh = zTotal;
+        zoneResults.push({
+          key: z.key,
+          label: z.label,
+          prev: state.prevReading,
+          curr: state.currReading,
+          multiplier: state.multiplier,
+          qty,
+          losses: state.losses,
+          totalKwh: zTotal,
+          saleRate: useCustom ? state.customRates.energyVar : z.saleRate,
+          distVarRate: useCustom ? state.customRates.distVar : z.distVarRate
+        });
+      } else {
+        tariff.zones.forEach((z) => {
+          const zr = state.zoneReadings[z.key] || { prev: z.defaultPrev, curr: z.defaultCurr };
+          const qty = Math.max(0, zr.curr - zr.prev) * state.multiplier;
+          totalKwh += qty;
+          zoneResults.push({
+            key: z.key,
+            label: z.label,
+            prev: zr.prev,
+            curr: zr.curr,
+            multiplier: state.multiplier,
+            qty,
+            losses: 0,
+            totalKwh: qty,
+            saleRate: useCustom ? state.customRates.energyVar : z.saleRate,
+            distVarRate: useCustom ? state.customRates.distVar : z.distVarRate
+          });
+        });
+      }
+
+      // Pozycje sprzedaży energii elektrycznej
+      const saleItems = [];
+      zoneResults.forEach((zr) => {
+        const netto = round2(zr.totalKwh * zr.saleRate);
+        const vat = round2(netto * vatRate);
+        const brutto = round2(netto + vat);
+        saleItems.push({
+          label: `Stawka zmienna ceny — ${zr.label}`,
+          unit: 'kWh',
+          qty: zr.totalKwh,
+          unitPriceNetto: zr.saleRate,
+          netto,
+          vatPercent: 23,
+          vat,
+          brutto
+        });
+      });
+
+      const tradeFixedRate = useCustom ? state.customRates.tradeFixed : tariff.tradeFixedRate;
+      if (tradeFixedRate > 0 || tariffId === 'G11_INVOICE') {
+        const netto = round2(months * tradeFixedRate);
+        const vat = round2(netto * vatRate);
+        const brutto = round2(netto + vat);
+        saleItems.push({
+          label: 'Stawka stała ceny (opłata handlowa)',
+          unit: 'mc',
+          qty: months,
+          unitPriceNetto: tradeFixedRate,
+          netto,
+          vatPercent: 23,
+          vat,
+          brutto
+        });
+      }
+
+      const saleTotals = saleItems.reduce(
+        (acc, item) => ({
+          netto: round2(acc.netto + item.netto),
+          vat: round2(acc.vat + item.vat),
+          brutto: round2(acc.brutto + item.brutto)
+        }),
+        { netto: 0, vat: 0, brutto: 0 }
+      );
+
+      // Pozycje usług dystrybucji (TAURON Dystrybucja Oddział Gliwice / Tychy)
+      const distItems = [];
+      const fixedNetworkRate = useCustom
+        ? state.customRates.distFixed
+        : state.phase === '3F'
+          ? DIST_COMMON_2026.fixedNetwork3F
+          : DIST_COMMON_2026.fixedNetwork1F;
+
+      const qualityRate = useCustom ? state.customRates.quality : DIST_COMMON_2026.qualityRate;
+      const ozeRate = useCustom ? state.customRates.oze : DIST_COMMON_2026.ozeRate;
+      const cogenRate = useCustom ? state.customRates.cogen : DIST_COMMON_2026.cogenRate;
+      const mocowaRate = useCustom
+        ? state.customRates.mocowa
+        : DIST_COMMON_2026.capacityRates[state.capacityTier] || DIST_COMMON_2026.capacityRates.TIER3;
+
+      function pushDistRow(label, unit, qty, coeff, unitPriceNetto) {
+        const netto = round2(qty * unitPriceNetto);
+        const vat = round2(netto * vatRate);
+        const brutto = round2(netto + vat);
+        distItems.push({
+          label,
+          unit,
+          qty,
+          coeff,
+          unitPriceNetto,
+          netto,
+          vatPercent: 23,
+          vat,
+          brutto
+        });
+      }
+
+      pushDistRow('Składnik stały stawki sieciowej', 'mc', months, '', fixedNetworkRate);
+      pushDistRow('Stawka jakościowa — całodobowa', 'kWh', totalKwh, '', qualityRate);
+
+      zoneResults.forEach((zr) => {
+        pushDistRow(`Składnik zmienny stawki sieciowej — ${zr.label}`, 'kWh', zr.totalKwh, '', zr.distVarRate);
+      });
+
+      pushDistRow('Opłata OZE — całodobowa', 'kWh', totalKwh, '1', ozeRate);
+      pushDistRow('Opłata kogeneracyjna — całodobowa', 'kWh', totalKwh, '1', cogenRate);
+      pushDistRow('Stawka opłaty abonamentowej', 'mc', months, '', state.subscriptionRate);
+      pushDistRow('Opłata mocowa', 'mc', months, '', mocowaRate);
+
+      const distTotals = distItems.reduce(
+        (acc, item) => ({
+          netto: round2(acc.netto + item.netto),
+          vat: round2(acc.vat + item.vat),
+          brutto: round2(acc.brutto + item.brutto)
+        }),
+        { netto: 0, vat: 0, brutto: 0 }
+      );
+
+      const grandNetto = round2(saleTotals.netto + distTotals.netto);
+      const grandVat = round2(saleTotals.vat + distTotals.vat);
+      const grandBrutto = round2(saleTotals.brutto + distTotals.brutto);
+      const avgBruttoPerKwh = totalKwh > 0 ? round2(grandBrutto / totalKwh) : 0;
+
+      return {
+        tariff,
+        zoneResults,
+        totalKwh,
+        saleItems,
+        saleTotals,
+        distItems,
+        distTotals,
+        grandNetto,
+        grandVat,
+        grandBrutto,
+        avgBruttoPerKwh
+      };
+    }
+
+    /**
+     * Renderuje pola odczytów strefowych dla taryf G12, G12w oraz G13.
+     */
+    function renderMultiZoneInputs() {
+      const tariff = TAURON_TARIFFS_2026[state.tariffId];
+      const container = document.getElementById('zoneInputsContainer');
+      if (!tariff || tariff.zones.length <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = tariff.zones
+        .map((z) => {
+          const zr = state.zoneReadings[z.key] || { prev: z.defaultPrev, curr: z.defaultCurr };
+          const diff = Math.max(0, zr.curr - zr.prev);
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-800 capitalize">${z.label}</span>
+                <span class="font-mono font-semibold text-tauron-pink">${fmtInt(diff)} kWh</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-0.5">Poprzednie</label>
+                  <input
+                    type="number"
+                    data-zone="${z.key}"
+                    data-bound="prev"
+                    value="${zr.prev}"
+                    min="0"
+                    class="zone-reading-input w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-0.5">Bieżące</label>
+                  <input
+                    type="number"
+                    data-zone="${z.key}"
+                    data-bound="curr"
+                    value="${zr.curr}"
+                    min="0"
+                    class="zone-reading-input w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                  />
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('.zone-reading-input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const zKey = e.target.dataset.zone;
+          const bound = e.target.dataset.bound;
+          if (!state.zoneReadings[zKey]) state.zoneReadings[zKey] = { prev: 0, curr: 0 };
+          state.zoneReadings[zKey][bound] = parseFloat(e.target.value) || 0;
+          updateUI();
+        });
+      });
+    }
+
+    /**
+     * Główna funkcja aktualizująca cały interfejs kalkulatora i arkusz faktury.
+     */
+    function updateUI() {
+      const bill = calculateBill();
+
+      // Walidacja odczytu 1-strefowego
+      const readingError = document.getElementById('readingError');
+      if (bill.tariff.zones.length === 1 && state.currReading < state.prevReading) {
+        readingError.classList.remove('hidden');
+      } else {
+        readingError.classList.add('hidden');
+      }
+
+      // Odznaki zużycia i górny pasek podsumowania
+      document.getElementById('badgeTotalKwh').textContent = `Zużycie: ${fmtInt(bill.totalKwh)} kWh`;
+      document.getElementById('topTotalBrutto').textContent = `${fmtMoney(bill.grandBrutto)} zł`;
+      document.getElementById('topTotalNetto').textContent = `${fmtMoney(bill.grandNetto)} zł`;
+      document.getElementById('topAvgKwh').textContent = fmtMoney(bill.avgBruttoPerKwh);
+      document.getElementById('invHeaderTotal').textContent = `${fmtMoney(bill.grandBrutto)} zł`;
+
+      // Porównanie z analogicznym okresem poprzedniego roku
+      const prevYear = Math.max(0, Math.round(state.prevYearKwh || 0));
+      const diffPrevYear = bill.totalKwh - prevYear;
+      const diffSign = diffPrevYear >= 0 ? '+' : '';
+      const diffBadge = document.getElementById('prevYearDiffBadge');
+      diffBadge.textContent = `vs. rok ubiegły (${fmtInt(prevYear)} kWh): ${diffSign}${fmtInt(diffPrevYear)} kWh`;
+      diffBadge.className = diffPrevYear > 0
+        ? 'px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800'
+        : 'px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800';
+
+      document.getElementById('invPrevYearNote').innerHTML = `Typ odczytu: F - fizyczny, O - odbiorcy, S - szacunkowy, Z - zdalny • Zużycie energii elektrycznej w analogicznym okresie poprzedniego roku wyniosło <strong>${fmtInt(prevYear)} kWh</strong>.`;
+
+      // Pasek udziału kosztów (Sprzedaż netto / Dystrybucja netto / Podatek VAT)
+      const totalB = Math.max(0.01, bill.grandBrutto);
+      const pctSale = Math.round((bill.saleTotals.netto / totalB) * 100);
+      const pctDist = Math.round((bill.distTotals.netto / totalB) * 100);
+      const pctVat = Math.max(0, 100 - pctSale - pctDist);
+
+      document.getElementById('costBarTrack').innerHTML = `
+        <div style="width: ${pctSale}%" class="bg-tauron-pink transition-all duration-300" title="Sprzedaż energii netto"></div>
+        <div style="width: ${pctDist}%" class="bg-slate-700 transition-all duration-300" title="Dystrybucja netto"></div>
+        <div style="width: ${pctVat}%" class="bg-amber-400 transition-all duration-300" title="Podatek VAT 23%"></div>
+      `;
+
+      document.getElementById('costBarLabels').innerHTML = `
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-tauron-pink shrink-0"></span>
+          <span class="text-slate-600 truncate">Energia netto: <strong>${fmtMoney(bill.saleTotals.netto)} zł</strong> (${pctSale}%)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-700 shrink-0"></span>
+          <span class="text-slate-600 truncate">Dystrybucja netto: <strong>${fmtMoney(bill.distTotals.netto)} zł</strong> (${pctDist}%)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+          <span class="text-slate-600 truncate">Podatek VAT: <strong>${fmtMoney(bill.grandVat)} zł</strong> (${pctVat}%)</span>
+        </div>
+      `;
+
+      // Nagłówki arkusza faktury i synchronizacja pól edycji
+      const formattedFrom = formatIsoToPl(state.dateFromIso);
+      const formattedTo = formatIsoToPl(state.dateToIso);
+      const periodStats = computePeriodStats(state.dateFromIso, state.dateToIso);
+
+      const addressVal = state.address || 'UL. LEGIONÓW POLSKICH, 43-100 TYCHY';
+      const invAddressInput = document.getElementById('invAddressInput');
+      if (invAddressInput && document.activeElement !== invAddressInput) {
+        invAddressInput.value = addressVal;
+      }
+
+      document.getElementById('invPeriod').textContent = `${formattedFrom} - ${formattedTo}`;
+      document.getElementById('periodDaysBadge').textContent = `${periodStats.days} dni • ${state.months} mc`;
+      document.getElementById('invTariffName').textContent = state.customTariffName || bill.tariff.fullName;
+      document.getElementById('saleSectionTitle').textContent = `Rozliczenie sprzedaży energii elektrycznej za okres od ${formattedFrom} do ${formattedTo}`;
+      document.getElementById('distSectionTitle').textContent = `Rozliczenie opłat za usługi dystrybucji za okres od ${formattedFrom} do ${formattedTo}`;
+
+      // Tabela 1: Dane techniczno-rozliczeniowe
+      const techBody = document.getElementById('techTableBody');
+      techBody.innerHTML = bill.zoneResults
+        .map((zr) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5 border-r border-slate-300 font-sans">
+              <div class="font-bold text-slate-900">Licznik energii czynnej</div>
+              <div class="text-slate-600">nr ${state.meterNo || '83535895'} • <span class="font-medium">${zr.label}</span></div>
+            </td>
+            <td class="py-2 px-2 text-center border-r border-slate-300">${formattedTo} (F)</td>
+            <td class="py-2 px-2 text-right border-r border-slate-300 font-semibold">${fmtReading(zr.curr)}</td>
+            <td class="py-2 px-2 text-right border-r border-slate-300">${fmtReading(zr.prev)}</td>
+            <td class="py-2 px-2 text-center border-r border-slate-300">${zr.multiplier}</td>
+            <td class="py-2 px-2 text-right border-r border-slate-300">${fmtReading(zr.qty)}</td>
+            <td class="py-2 px-2 text-right border-r border-slate-300">${fmtReading(zr.losses)}</td>
+            <td class="py-2 px-2.5 text-right font-bold text-slate-900">${fmtReading(zr.totalKwh)}</td>
+          </tr>
+        `)
+        .join('');
+
+      // Tabela 2: Rozliczenie sprzedaży energii elektrycznej
+      const saleBody = document.getElementById('saleTableBody');
+      saleBody.innerHTML = bill.saleItems
+        .map((item) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-1.5 px-2.5 border-r border-slate-300 font-medium text-slate-800">${item.label}</td>
+            <td class="py-1.5 px-2 text-center border-r border-slate-300 font-mono">${item.unit}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${fmtInt(item.qty)}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${fmtRate(item.unitPriceNetto)}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${fmtMoney(item.netto)}</td>
+            <td class="py-1.5 px-1.5 text-center border-r border-slate-300 font-mono">${item.vatPercent}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${fmtMoney(item.vat)}</td>
+            <td class="py-1.5 px-2.5 text-right font-mono font-semibold text-slate-900">${fmtMoney(item.brutto)}</td>
+          </tr>
+        `)
+        .join('');
+
+      document.getElementById('saleTableFoot').innerHTML = `
+        <tr>
+          <td colspan="4" class="py-2 px-2.5 text-left border-r border-slate-300 text-slate-800">Ogółem wartość sprzedaży energii:</td>
+          <td class="py-2 px-2 text-right border-r border-slate-300 font-mono">${fmtMoney(bill.saleTotals.netto)}</td>
+          <td class="py-2 px-1.5 text-center border-r border-slate-300"></td>
+          <td class="py-2 px-2 text-right border-r border-slate-300 font-mono">${fmtMoney(bill.saleTotals.vat)}</td>
+          <td class="py-2 px-2.5 text-right font-mono text-tauron-pink">${fmtMoney(bill.saleTotals.brutto)}</td>
+        </tr>
+      `;
+
+      // Tabela 3: Rozliczenie opłat za usługi dystrybucji
+      const distBody = document.getElementById('distTableBody');
+      distBody.innerHTML = bill.distItems
+        .map((item) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-1.5 px-2.5 border-r border-slate-300 font-medium text-slate-800">${item.label}</td>
+            <td class="py-1.5 px-2 text-center border-r border-slate-300 font-mono">${item.unit}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${fmtInt(item.qty)}</td>
+            <td class="py-1.5 px-1.5 text-center border-r border-slate-300 font-mono text-slate-500">${item.coeff}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${fmtRate(item.unitPriceNetto)}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${fmtMoney(item.netto)}</td>
+            <td class="py-1.5 px-1.5 text-center border-r border-slate-300 font-mono">${item.vatPercent}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${fmtMoney(item.vat)}</td>
+            <td class="py-1.5 px-2.5 text-right font-mono font-semibold text-slate-900">${fmtMoney(item.brutto)}</td>
+          </tr>
+        `)
+        .join('');
+
+      document.getElementById('distTableFoot').innerHTML = `
+        <tr>
+          <td colspan="5" class="py-2 px-2.5 text-left border-r border-slate-300 text-slate-800">Ogółem wartość usług dystrybucji:</td>
+          <td class="py-2 px-2 text-right border-r border-slate-300 font-mono">${fmtMoney(bill.distTotals.netto)}</td>
+          <td class="py-2 px-1.5 text-center border-r border-slate-300"></td>
+          <td class="py-2 px-2 text-right border-r border-slate-300 font-mono">${fmtMoney(bill.distTotals.vat)}</td>
+          <td class="py-2 px-2.5 text-right font-mono text-slate-900">${fmtMoney(bill.distTotals.brutto)}</td>
+        </tr>
+      `;
+
+      // Tabela 4: Zestawienie ilościowe i wartościowe PPE
+      document.getElementById('summaryTableBody').innerHTML = `
+        <tr>
+          <td class="py-2 px-2 text-center border-r border-slate-300">1.</td>
+          <td class="py-2 px-2.5 border-r border-slate-300 font-semibold">${state.ppe || '590322400601276258'}</td>
+          <td class="py-2 px-2 text-right border-r border-slate-300">${fmtMoney(bill.grandNetto)}</td>
+          <td class="py-2 px-1.5 text-center border-r border-slate-300">23</td>
+          <td class="py-2 px-2 text-right border-r border-slate-300">${fmtMoney(bill.grandVat)}</td>
+          <td class="py-2 px-2 text-right border-r border-slate-300 font-bold">${fmtMoney(bill.grandBrutto)}</td>
+          <td class="py-2 px-2.5 text-right font-bold">${fmtInt(bill.totalKwh)}</td>
+        </tr>
+        <tr class="bg-slate-100 font-bold">
+          <td class="py-2 px-2 text-center border-r border-slate-300">2.</td>
+          <td class="py-2 px-2.5 border-r border-slate-300 font-sans">Ogółem do zapłaty:</td>
+          <td class="py-2 px-2 text-right border-r border-slate-300">${fmtMoney(bill.grandNetto)}</td>
+          <td class="py-2 px-1.5 text-center border-r border-slate-300"></td>
+          <td class="py-2 px-2 text-right border-r border-slate-300">${fmtMoney(bill.grandVat)}</td>
+          <td class="py-2 px-2 text-right border-r border-slate-300 text-tauron-pink text-sm">${fmtMoney(bill.grandBrutto)}</td>
+          <td class="py-2 px-2.5 text-right">${fmtInt(bill.totalKwh)}</td>
+        </tr>
+        <tr class="bg-pink-50/60">
+          <td class="py-1.5 px-2 text-center border-r border-slate-300">3.</td>
+          <td colspan="5" class="py-1.5 px-2.5 border-r border-slate-300 font-sans font-semibold text-slate-700">Średnia cena brutto 1 kWh (energia + dystrybucja + opłaty stałe + VAT)</td>
+          <td class="py-1.5 px-2.5 text-right font-bold text-tauron-pink">${fmtMoney(bill.avgBruttoPerKwh)} zł/kWh</td>
+        </tr>
+      `;
+
+      // Aktualizacja porównywarki taryf
+      renderTariffComparison(bill.totalKwh, bill.grandBrutto);
+    }
+
+    /**
+     * Renderuje porównanie kosztów brutto w innych taryfach TAURON 2026 dla tego samego zużycia.
+     */
+    function renderTariffComparison(totalKwh, currentBrutto) {
+      document.getElementById('compKwhLabel').textContent = `${fmtInt(totalKwh)} kWh / ${state.months} mc`;
+      const container = document.getElementById('tariffComparisonList');
+      const tariffKeys = ['G11_INVOICE', 'G11_URE', 'G12', 'G12w', 'G13'];
+
+      container.innerHTML = tariffKeys
+        .map((tKey) => {
+          const sim = calculateBill(tKey, totalKwh);
+          const isCurrent = tKey === state.tariffId && !state.customRatesEnabled;
+          const diff = round2(sim.grandBrutto - currentBrutto);
+          let diffBadge = '';
+          if (isCurrent) {
+            diffBadge = '<span class="px-2 py-0.5 rounded-full bg-tauron-pink text-white text-[10px] font-bold">Wybrana</span>';
+          } else if (diff < 0) {
+            diffBadge = `<span class="text-emerald-600 font-semibold">${fmtMoney(diff)} zł</span>`;
+          } else if (diff > 0) {
+            diffBadge = `<span class="text-slate-500">+${fmtMoney(diff)} zł</span>`;
+          } else {
+            diffBadge = '<span class="text-slate-400">0,00 zł</span>';
+          }
+
+          return `
+            <button
+              type="button"
+              data-select-tariff="${tKey}"
+              class="comp-tariff-btn w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition ${
+                isCurrent
+                  ? 'border-tauron-pink bg-pink-50/70'
+                  : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+              }"
+            >
+              <div>
+                <div class="font-bold text-slate-800">${sim.tariff.shortName}</div>
+                <div class="text-[11px] text-slate-500">Śr. ${fmtMoney(sim.avgBruttoPerKwh)} zł/kWh</div>
+              </div>
+              <div class="text-right">
+                <div class="font-mono font-bold text-slate-900">${fmtMoney(sim.grandBrutto)} zł</div>
+                <div class="text-[11px]">${diffBadge}</div>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('.comp-tariff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetTariff = btn.dataset.selectTariff;
+          const sel = document.getElementById('tariffSelect');
+          sel.value = targetTariff;
+          sel.dispatchEvent(new Event('change'));
+        });
+      });
+    }
+
+    /**
+     * Ustawia szybki preset zużycia (Twoja faktura / Mieszkanie / Dom).
+     */
+    function applyPreset(presetName) {
+      state.tariffId = 'G11_INVOICE';
+      state.customTariffName = '';
+      state.customRatesEnabled = false;
+      state.ocrRateMode = 'tauron';
+      document.getElementById('tariffSelect').value = 'G11_INVOICE';
+      document.getElementById('toggleCustomRates').checked = false;
+      document.getElementById('customRatesPanel').classList.add('hidden');
+      document.getElementById('singleZoneInputs').classList.remove('hidden');
+      document.getElementById('multiZoneInputs').classList.add('hidden');
+      document.getElementById('subscriptionCycle').value = '0';
+      state.subscriptionRate = 0;
+      state.multiplier = 1;
+      state.losses = 0;
+      document.getElementById('multiplier').value = 1;
+      document.getElementById('losses').value = 0;
+
+      if (presetName === 'invoice') {
+        state.prevReading = 16271;
+        state.currReading = 16801;
+        state.months = 2;
+        state.prevYearKwh = 210;
+        state.capacityTier = 'TIER3';
+        state.dateFromIso = '2026-09-27';
+        state.dateToIso = '2026-11-13';
+        state.address = 'UL. LEGIONÓW POLSKICH, 43-100 TYCHY';
+        state.meterNo = '83535895';
+        state.ppe = '590322400601276258';
+        document.getElementById('inputDateFrom').value = state.dateFromIso;
+        document.getElementById('inputDateTo').value = state.dateToIso;
+        document.getElementById('inputAddress').value = state.address;
+        document.getElementById('inputMeterNo').value = state.meterNo;
+        document.getElementById('inputPpe').value = state.ppe;
+      } else if (presetName === 'small') {
+        state.prevReading = 16061;
+        state.currReading = 16271;
+        state.months = 2;
+        state.prevYearKwh = 210;
+        state.capacityTier = 'TIER2';
+      } else if (presetName === 'house') {
+        state.prevReading = 16801;
+        state.currReading = 18051;
+        state.months = 2;
+        state.prevYearKwh = 1100;
+        state.capacityTier = 'TIER4';
+      }
+
+      document.getElementById('prevReading').value = state.prevReading;
+      document.getElementById('currReading').value = state.currReading;
+      document.getElementById('monthsCount').value = String(state.months);
+      document.getElementById('capacityTier').value = state.capacityTier;
+
+      document.querySelectorAll('.preset-btn').forEach((b) => {
+        if (b.dataset.preset === presetName) {
+          b.className = 'preset-btn px-2.5 py-2 text-xs font-semibold rounded-xl border border-tauron-pink bg-pink-50 text-tauron-pink transition text-center';
+        } else {
+          b.className = 'preset-btn px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition text-center';
+        }
+      });
+
+      updateUI();
+    }
+
+    // Inicjalizacja wszystkich nasłuchiwaczy zdarzeń po załadowaniu drzewa DOM
+    document.addEventListener('DOMContentLoaded', () => {
+      // Odczyty 1-strefowe
+      document.getElementById('prevReading').addEventListener('input', (e) => {
+        state.prevReading = parseFloat(e.target.value) || 0;
+        updateUI();
+      });
+      document.getElementById('currReading').addEventListener('input', (e) => {
+        state.currReading = parseFloat(e.target.value) || 0;
+        updateUI();
+      });
+      document.getElementById('multiplier').addEventListener('input', (e) => {
+        state.multiplier = Math.max(1, parseFloat(e.target.value) || 1);
+        updateUI();
+      });
+      document.getElementById('losses').addEventListener('input', (e) => {
+        state.losses = Math.max(0, parseFloat(e.target.value) || 0);
+        updateUI();
+      });
+
+      // Presety zużycia
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      // Suwak podziału strefowego (taryfy G12, G12w, G13)
+      document.getElementById('offPeakSlider').addEventListener('input', (e) => {
+        const offPct = parseInt(e.target.value, 10) || 0;
+        document.getElementById('offPeakPercentLabel').textContent = `${offPct}%`;
+        const total = Math.max(0, state.currReading - state.prevReading) || 530;
+        const tariff = TAURON_TARIFFS_2026[state.tariffId];
+        if (tariff && tariff.zones.length === 2) {
+          const z1Kwh = Math.round(total * ((100 - offPct) / 100));
+          const z2Kwh = total - z1Kwh;
+          state.zoneReadings[tariff.zones[0].key].curr = state.zoneReadings[tariff.zones[0].key].prev + z1Kwh;
+          state.zoneReadings[tariff.zones[1].key].curr = state.zoneReadings[tariff.zones[1].key].prev + z2Kwh;
+          renderMultiZoneInputs();
+          updateUI();
+        } else if (tariff && tariff.zones.length === 3) {
+          const z3Kwh = Math.round(total * (offPct / 100));
+          const rem = total - z3Kwh;
+          const z1Kwh = Math.round(rem * 0.55);
+          const z2Kwh = rem - z1Kwh;
+          state.zoneReadings.morning.curr = state.zoneReadings.morning.prev + z1Kwh;
+          state.zoneReadings.afternoon.curr = state.zoneReadings.afternoon.prev + z2Kwh;
+          state.zoneReadings.other.curr = state.zoneReadings.other.prev + z3Kwh;
+          renderMultiZoneInputs();
+          updateUI();
+        }
+      });
+
+      // Wybór taryfy
+      document.getElementById('tariffSelect').addEventListener('change', (e) => {
+        state.tariffId = e.target.value;
+        state.customTariffName = '';
+        const tariff = TAURON_TARIFFS_2026[state.tariffId];
+        if (tariff && tariff.zones.length === 1) {
+          document.getElementById('singleZoneInputs').classList.remove('hidden');
+          document.getElementById('multiZoneInputs').classList.add('hidden');
+        } else {
+          document.getElementById('singleZoneInputs').classList.add('hidden');
+          document.getElementById('multiZoneInputs').classList.remove('hidden');
+          renderMultiZoneInputs();
+        }
+        updateUI();
+      });
+
+      // Liczba miesięcy i automatyczne przeliczanie z dat
+      const monthsSelect = document.getElementById('monthsCount');
+      const autoMonthsCheckbox = document.getElementById('autoMonthsCheckbox');
+
+      monthsSelect.addEventListener('change', (e) => {
+        state.months = parseInt(e.target.value, 10) || 1;
+        state.autoMonthsFromPeriod = false;
+        autoMonthsCheckbox.checked = false;
+        updateUI();
+      });
+
+      autoMonthsCheckbox.addEventListener('change', (e) => {
+        state.autoMonthsFromPeriod = e.target.checked;
+        if (state.autoMonthsFromPeriod) {
+          const stats = computePeriodStats(state.dateFromIso, state.dateToIso);
+          state.months = stats.suggestedMonths;
+          monthsSelect.value = String(state.months);
+        }
+        updateUI();
+      });
+
+      // Układ pomiarowy, próg opłaty mocowej i abonament
+      document.getElementById('phaseType').addEventListener('change', (e) => {
+        state.phase = e.target.value;
+        updateUI();
+      });
+
+      document.getElementById('capacityTier').addEventListener('change', (e) => {
+        state.capacityTier = e.target.value;
+        updateUI();
+      });
+
+      document.getElementById('subscriptionCycle').addEventListener('change', (e) => {
+        state.subscriptionRate = parseFloat(e.target.value) || 0;
+        updateUI();
+      });
+
+      // Ręczna edycja cen jednostkowych netto
+      const toggleCustomRates = document.getElementById('toggleCustomRates');
+      const customRatesPanel = document.getElementById('customRatesPanel');
+
+      toggleCustomRates.addEventListener('change', (e) => {
+        state.customRatesEnabled = e.target.checked;
+        if (state.customRatesEnabled) {
+          customRatesPanel.classList.remove('hidden');
+        } else {
+          customRatesPanel.classList.add('hidden');
+        }
+        updateUI();
+      });
+
+      const customRateMap = [
+        { id: 'customEnergyRate', key: 'energyVar' },
+        { id: 'customTradeFixed', key: 'tradeFixed' },
+        { id: 'customDistVar', key: 'distVar' },
+        { id: 'customDistFixed', key: 'distFixed' },
+        { id: 'customQualityRate', key: 'quality' },
+        { id: 'customOzeRate', key: 'oze' },
+        { id: 'customCogenRate', key: 'cogen' },
+        { id: 'customMocowaRate', key: 'mocowa' }
+      ];
+
+      customRateMap.forEach(({ id, key }) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', (e) => {
+            state.customRates[key] = Math.max(0, parseFloat(e.target.value) || 0);
+            updateUI();
+          });
+        }
+      });
+
+      // Dane adresowe i PPE (synchronizacja dwukierunkowa: panel boczny <-> podgląd faktury)
+      const inputAddress = document.getElementById('inputAddress');
+      const invAddressInput = document.getElementById('invAddressInput');
+
+      inputAddress.addEventListener('input', (e) => {
+        state.address = e.target.value;
+        updateUI();
+      });
+
+      invAddressInput.addEventListener('input', (e) => {
+        state.address = e.target.value;
+        inputAddress.value = e.target.value;
+        updateUI();
+      });
+
+      document.getElementById('inputDateFrom').addEventListener('change', (e) => {
+        state.dateFromIso = e.target.value;
+        if (state.autoMonthsFromPeriod) {
+          const stats = computePeriodStats(state.dateFromIso, state.dateToIso);
+          state.months = stats.suggestedMonths;
+          if (![...monthsSelect.options].some((o) => parseInt(o.value, 10) === state.months)) {
+            const opt = document.createElement('option');
+            opt.value = String(state.months);
+            opt.textContent = `${state.months} mc (auto)`;
+            monthsSelect.appendChild(opt);
+          }
+          monthsSelect.value = String(state.months);
+        }
+        updateUI();
+      });
+
+      document.getElementById('inputDateTo').addEventListener('change', (e) => {
+        state.dateToIso = e.target.value;
+        if (state.autoMonthsFromPeriod) {
+          const stats = computePeriodStats(state.dateFromIso, state.dateToIso);
+          state.months = stats.suggestedMonths;
+          if (![...monthsSelect.options].some((o) => parseInt(o.value, 10) === state.months)) {
+            const opt = document.createElement('option');
+            opt.value = String(state.months);
+            opt.textContent = `${state.months} mc (auto)`;
+            monthsSelect.appendChild(opt);
+          }
+          monthsSelect.value = String(state.months);
+        }
+        updateUI();
+      });
+
+      document.getElementById('btnFocusPeriod').addEventListener('click', () => {
+        const dateFromEl = document.getElementById('inputDateFrom');
+        dateFromEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        dateFromEl.focus();
+      });
+
+      document.getElementById('inputMeterNo').addEventListener('input', (e) => {
+        state.meterNo = e.target.value;
+        updateUI();
+      });
+
+      document.getElementById('inputPpe').addEventListener('input', (e) => {
+        state.ppe = e.target.value;
+        updateUI();
+      });
+
+      document.getElementById('btnResetDefault').addEventListener('click', () => applyPreset('invoice'));
+
+      // =========================================================================
+      // MODUŁ AI OCR (Wczytywanie zdjęcia / skanu faktury przez Gemini API)
+      // =========================================================================
+      const ocrDropZone = document.getElementById('ocrDropZone');
+      const ocrFileInput = document.getElementById('ocrFileInput');
+      const ocrPreviewBox = document.getElementById('ocrPreviewBox');
+      const ocrThumbnail = document.getElementById('ocrThumbnail');
+      const ocrFileName = document.getElementById('ocrFileName');
+      const ocrStatusIndicator = document.getElementById('ocrStatusIndicator');
+      const ocrErrorBox = document.getElementById('ocrErrorBox');
+      const ocrSummaryBox = document.getElementById('ocrSummaryBox');
+      const ocrDetectedGrid = document.getElementById('ocrDetectedGrid');
+      const ocrDetectedTariffBadge = document.getElementById('ocrDetectedTariffBadge');
+      const btnRateModeOcr = document.getElementById('btnRateModeOcr');
+      const btnRateModeTauron = document.getElementById('btnRateModeTauron');
+
+      function setOcrRateMode(mode) {
+        state.ocrRateMode = mode;
+        if (mode === 'ocr' && state.ocrData) {
+          state.customRatesEnabled = true;
+          toggleCustomRates.checked = true;
+          customRatesPanel.classList.remove('hidden');
+
+          if (typeof state.ocrData.energyRateNetto === 'number') {
+            state.customRates.energyVar = state.ocrData.energyRateNetto;
+            document.getElementById('customEnergyRate').value = state.ocrData.energyRateNetto;
+          }
+          if (typeof state.ocrData.tradeFixedNetto === 'number') {
+            state.customRates.tradeFixed = state.ocrData.tradeFixedNetto;
+            document.getElementById('customTradeFixed').value = state.ocrData.tradeFixedNetto;
+          }
+          if (typeof state.ocrData.distVarNetto === 'number') {
+            state.customRates.distVar = state.ocrData.distVarNetto;
+            document.getElementById('customDistVar').value = state.ocrData.distVarNetto;
+          }
+          if (typeof state.ocrData.distFixedNetto === 'number') {
+            state.customRates.distFixed = state.ocrData.distFixedNetto;
+            document.getElementById('customDistFixed').value = state.ocrData.distFixedNetto;
+          }
+          if (typeof state.ocrData.qualityRateNetto === 'number') {
+            state.customRates.quality = state.ocrData.qualityRateNetto;
+            document.getElementById('customQualityRate').value = state.ocrData.qualityRateNetto;
+          }
+          if (typeof state.ocrData.ozeRateNetto === 'number') {
+            state.customRates.oze = state.ocrData.ozeRateNetto;
+            document.getElementById('customOzeRate').value = state.ocrData.ozeRateNetto;
+          }
+          if (typeof state.ocrData.cogenRateNetto === 'number') {
+            state.customRates.cogen = state.ocrData.cogenRateNetto;
+            document.getElementById('customCogenRate').value = state.ocrData.cogenRateNetto;
+          }
+          if (typeof state.ocrData.mocowaRateNetto === 'number') {
+            state.customRates.mocowa = state.ocrData.mocowaRateNetto;
+            document.getElementById('customMocowaRate').value = state.ocrData.mocowaRateNetto;
+          }
+
+          btnRateModeOcr.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold border border-tauron-pink bg-pink-50 text-tauron-pink transition text-center';
+          btnRateModeTauron.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 transition text-center';
+        } else {
+          state.customRatesEnabled = false;
+          toggleCustomRates.checked = false;
+          customRatesPanel.classList.add('hidden');
+
+          btnRateModeTauron.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold border border-tauron-pink bg-pink-50 text-tauron-pink transition text-center';
+          btnRateModeOcr.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 transition text-center';
+        }
+        updateUI();
+      }
+
+      btnRateModeOcr.addEventListener('click', () => setOcrRateMode('ocr'));
+      btnRateModeTauron.addEventListener('click', () => setOcrRateMode('tauron'));
+
+      function applyExtractedInvoiceData(data) {
+        state.ocrData = data;
+
+        if (data.address) {
+          state.address = data.address;
+          inputAddress.value = data.address;
+        }
+        if (data.meterNumber) {
+          state.meterNo = String(data.meterNumber);
+          document.getElementById('inputMeterNo').value = state.meterNo;
+        }
+        if (data.ppeNumber) {
+          state.ppe = String(data.ppeNumber);
+          document.getElementById('inputPpe').value = state.ppe;
+        }
+        if (data.dateFromIso && /^\d{4}-\d{2}-\d{2}$/.test(data.dateFromIso)) {
+          state.dateFromIso = data.dateFromIso;
+          document.getElementById('inputDateFrom').value = data.dateFromIso;
+        }
+        if (data.dateToIso && /^\d{4}-\d{2}-\d{2}$/.test(data.dateToIso)) {
+          state.dateToIso = data.dateToIso;
+          document.getElementById('inputDateTo').value = data.dateToIso;
+        }
+        if (typeof data.months === 'number' && data.months >= 1) {
+          state.months = Math.round(data.months);
+          state.autoMonthsFromPeriod = false;
+          autoMonthsCheckbox.checked = false;
+          if (![...monthsSelect.options].some((o) => parseInt(o.value, 10) === state.months)) {
+            const opt = document.createElement('option');
+            opt.value = String(state.months);
+            opt.textContent = `${state.months} mc (z faktury)`;
+            monthsSelect.appendChild(opt);
+          }
+          monthsSelect.value = String(state.months);
+        }
+        if (typeof data.prevReading === 'number') {
+          state.prevReading = data.prevReading;
+          document.getElementById('prevReading').value = data.prevReading;
+        }
+        if (typeof data.currReading === 'number') {
+          state.currReading = data.currReading;
+          document.getElementById('currReading').value = data.currReading;
+        }
+        if (typeof data.prevYearKwh === 'number') {
+          state.prevYearKwh = data.prevYearKwh;
+        }
+        if (data.tariffName) {
+          state.customTariffName = data.tariffName;
+        }
+
+        // Dopasowanie grupy taryfowej
+        const group = (data.tariffGroup || 'G11').toUpperCase();
+        if (group.includes('G13')) {
+          state.tariffId = 'G13';
+        } else if (group.includes('G12W')) {
+          state.tariffId = 'G12w';
+        } else if (group.includes('G12')) {
+          state.tariffId = 'G12';
+        } else {
+          state.tariffId = 'G11_INVOICE';
+        }
+        document.getElementById('tariffSelect').value = state.tariffId;
+
+        const activeTariff = TAURON_TARIFFS_2026[state.tariffId];
+        if (activeTariff && activeTariff.zones.length === 1) {
+          document.getElementById('singleZoneInputs').classList.remove('hidden');
+          document.getElementById('multiZoneInputs').classList.add('hidden');
+        } else {
+          document.getElementById('singleZoneInputs').classList.add('hidden');
+          document.getElementById('multiZoneInputs').classList.remove('hidden');
+          renderMultiZoneInputs();
+        }
+
+        // Wyświetlenie podsumowania w karcie OCR
+        ocrDetectedTariffBadge.textContent = group;
+        const consumption = Math.max(0, (data.currReading || 0) - (data.prevReading || 0));
+        ocrDetectedGrid.innerHTML = `
+          <div><span class="text-slate-400">Odczyty:</span> <strong class="font-mono text-slate-800">${fmtInt(data.prevReading || 0)} → ${fmtInt(data.currReading || 0)}</strong></div>
+          <div><span class="text-slate-400">Zużycie:</span> <strong class="font-mono text-tauron-pink">${fmtInt(consumption)} kWh</strong></div>
+          <div><span class="text-slate-400">Okres:</span> <strong class="font-mono text-slate-800">${formatIsoToPl(state.dateFromIso)} - ${formatIsoToPl(state.dateToIso)}</strong></div>
+          <div><span class="text-slate-400">Okresy stałe:</span> <strong class="font-mono text-slate-800">${state.months} mc</strong></div>
+          <div><span class="text-slate-400">Energia netto:</span> <strong class="font-mono text-slate-800">${fmtRate(data.energyRateNetto || 0.493)} zł</strong></div>
+          <div><span class="text-slate-400">Dystr. zmienna:</span> <strong class="font-mono text-slate-800">${fmtRate(data.distVarNetto || 0.2464)} zł</strong></div>
+        `;
+
+        ocrSummaryBox.classList.remove('hidden');
+        setOcrRateMode('ocr');
+      }
+
+      async function analyzeInvoiceImageWithGemini(base64Data, mimeType) {
+        const apiKey = '';
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const promptText = `Przeanalizuj załączone zdjęcie lub skan faktury za energię elektryczną (np. TAURON) i wyodrębnij dane rozliczeniowe w formacie JSON.
+Zwróć wyłącznie obiekt JSON zgodny ze schematem:
+{
+  "address": "adres punktu poboru lub null",
+  "meterNumber": "numer licznika lub null",
+  "ppeNumber": "numer PPE (np. 590...) lub null",
+  "tariffGroup": "G11, G12, G12w lub G13",
+  "tariffName": "pełna nazwa cennika z faktury lub null",
+  "dateFromIso": "data początku okresu YYYY-MM-DD lub null",
+  "dateToIso": "data końca okresu YYYY-MM-DD lub null",
+  "months": liczba miesięcy opłat stałych (np. 2),
+  "prevReading": wskazanie poprzednie licznika (liczba),
+  "currReading": wskazanie bieżące licznika (liczba),
+  "prevYearKwh": zużycie w analogicznym okresie poprzedniego roku (liczba lub null),
+  "energyRateNetto": stawka zmienna sprzedaży energii netto zł/kWh (liczba),
+  "tradeFixedNetto": stawka stała ceny sprzedaży netto zł/mc (liczba),
+  "distVarNetto": składnik zmienny stawki sieciowej netto zł/kWh (liczba),
+  "distFixedNetto": składnik stały stawki sieciowej netto zł/mc (liczba),
+  "qualityRateNetto": stawka jakościowa netto zł/kWh (liczba),
+  "ozeRateNetto": opłata OZE netto zł/kWh (liczba),
+  "cogenRateNetto": opłata kogeneracyjna netto zł/kWh (liczba),
+  "mocowaRateNetto": opłata mocowa netto zł/mc (liczba)
+}`;
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: promptText },
+                  {
+                    inlineData: {
+                      mimeType: mimeType || 'image/jpeg',
+                      data: base64Data
+                    }
+                  }
+                ]
+              }
+            ],
+            generationConfig: {
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Błąd połączenia z API AI (${response.status}).`);
+        }
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('Model AI nie zwrócił danych z obrazu.');
+        }
+
+        const cleaned = rawText.replace(/```json|```/g, '').trim();
+        return JSON.parse(cleaned);
+      }
+
+      async function handleInvoiceFile(file) {
+        if (!file) return;
+        const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!validTypes.includes(file.type)) {
+          ocrPreviewBox.classList.remove('hidden');
+          ocrErrorBox.textContent = 'Nieobsługiwany format pliku. Wybierz zdjęcie JPG, PNG lub WebP.';
+          ocrErrorBox.classList.remove('hidden');
+          return;
+        }
+
+        ocrPreviewBox.classList.remove('hidden');
+        ocrErrorBox.classList.add('hidden');
+        ocrSummaryBox.classList.add('hidden');
+        ocrFileName.textContent = file.name;
+        ocrStatusIndicator.innerHTML = `
+          <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <span>Analizowanie faktury przez AI...</span>
+        `;
+
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const dataUrl = ev.target.result;
+          ocrThumbnail.src = dataUrl;
+          const base64Data = dataUrl.split(',')[1];
+
+          try {
+            const parsed = await analyzeInvoiceImageWithGemini(base64Data, file.type);
+            ocrStatusIndicator.innerHTML = `
+              <span class="text-emerald-600 font-semibold">Odczyt zakończony pomyślnie</span>
+            `;
+            applyExtractedInvoiceData(parsed);
+          } catch (err) {
+            ocrStatusIndicator.innerHTML = `
+              <span class="text-red-600 font-semibold">Nie udało się odczytać faktury</span>
+            `;
+            ocrErrorBox.textContent = `${err.message} Możesz wprowadzić dane ręcznie lub użyć przycisku przykładowej faktury.`;
+            ocrErrorBox.classList.remove('hidden');
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Obsługa kliknięcia i Drag & Drop dla strefy OCR
+      ocrDropZone.addEventListener('click', () => ocrFileInput.click());
+      ocrDropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          ocrFileInput.click();
+        }
+      });
+
+      ocrFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleInvoiceFile(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        ocrDropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          ocrDropZone.classList.add('border-tauron-pink', 'bg-pink-50/50');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evtName) => {
+        ocrDropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          ocrDropZone.classList.remove('border-tauron-pink', 'bg-pink-50/50');
+        });
+      });
+
+      ocrDropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files[0]) {
+          handleInvoiceFile(dt.files[0]);
+        }
+      });
+
+      document.getElementById('btnClearOcr').addEventListener('click', () => {
+        ocrPreviewBox.classList.add('hidden');
+        ocrFileInput.value = '';
+        state.ocrData = null;
+      });
+
+      // Przycisk wczytania przykładowej faktury z rozmowy (530 kWh, Tychy)
+      document.getElementById('btnLoadSampleOcr').addEventListener('click', () => {
+        ocrPreviewBox.classList.remove('hidden');
+        ocrErrorBox.classList.add('hidden');
+        ocrFileName.textContent = 'faktura_tauron_tychy_530kwh.jpg (przykład)';
+        ocrThumbnail.src = 'https://placehold.co/120x120/FDF2F8/E20074?text=TAURON+OCR';
+        ocrStatusIndicator.innerHTML = `
+          <span class="text-emerald-600 font-semibold">Wczytano dane z przykładowej faktury</span>
+        `;
+
+        applyExtractedInvoiceData({
+          address: 'UL. LEGIONÓW POLSKICH, 43-100 TYCHY',
+          meterNumber: '83535895',
+          ppeNumber: '590322400601276258',
+          tariffGroup: 'G11',
+          tariffName: 'EE_MSPg GKR10 B_las GZE_P2_Q4_01.01.25-31.12.26',
+          dateFromIso: '2026-09-27',
+          dateToIso: '2026-11-13',
+          months: 2,
+          prevReading: 16271,
+          currReading: 16801,
+          prevYearKwh: 210,
+          energyRateNetto: 0.4930,
+          tradeFixedNetto: 9.99,
+          distVarNetto: 0.2464,
+          distFixedNetto: 7.38,
+          qualityRateNetto: 0.0332,
+          ozeRateNetto: 0.0073,
+          cogenRateNetto: 0.0030,
+          mocowaRateNetto: 17.18
+        });
+      });
+
+      // Pierwsze renderowanie kalkulatora
+      updateUI();
+    });
+  </script>
+</body>
+</html>
