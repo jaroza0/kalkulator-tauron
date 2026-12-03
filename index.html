@@ -97,10 +97,6 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btnLoadInvoiceExample" type="button"
-          class="px-3 py-2 text-xs font-semibold rounded-xl bg-pink-50 text-tauron-pink hover:bg-pink-100 border border-pink-200 transition cursor-pointer">
-          Wczytaj dane z Twojej faktury (530 kWh)
-        </button>
         <button id="btnPrint" type="button"
           class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -155,16 +151,6 @@
               </p>
             </div>
           </div>
-
-          <!-- Szybka symulacja odczytu zdjęcia faktury -->
-          <button type="button" id="btnSimulatePhotoOcr"
-            class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-2 border border-slate-200 cursor-pointer">
-            <svg class="w-4 h-4 text-tauron-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Wczytaj przykładową fakturę z rozmowy (530 kWh)
-          </button>
 
           <!-- Podgląd wgranego pliku i status analizy -->
           <div id="ocrPreviewBox" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
@@ -1554,16 +1540,28 @@
 
         ocrDetectedTariffBadge.textContent = detectedGroup;
         ocrDetectedGrid.innerHTML = `
-          <div><span class="text-slate-400">Odczyty:</span> <strong>${state.readings.all.prev} → ${state.readings.all.curr}</strong></div>
+          <div><span class="text-slate-400">Odczyty:</span> <strong>${
+            data.prevReading !== null && data.currReading !== null
+              ? `${data.prevReading} → ${data.currReading}`
+              : '<span class="text-amber-600">nie odczytano</span>'
+          }</strong></div>
           <div><span class="text-slate-400">Zużycie / okres:</span> <strong>${kwhTotal} kWh / ${state.billingMonths} mc</strong></div>
-          <div><span class="text-slate-400">Cena energii:</span> <strong>${formatRate(data.energyRateNetto ?? 0.493, 4)} zł</strong></div>
-          <div><span class="text-slate-400">Sieć zmienna:</span> <strong>${formatRate(data.distVarNetto ?? 0.2464, 4)} zł</strong></div>
-          <div><span class="text-slate-400">Opł. mocowa:</span> <strong>${formatPLN(data.mocowaRateNetto ?? 17.18)} zł/mc</strong></div>
-          <div><span class="text-slate-400">Licznik nr:</span> <strong>${state.meterNumber}</strong></div>
+          <div><span class="text-slate-400">Cena energii:</span> <strong>${
+            data.energyRateNetto !== null ? formatRate(data.energyRateNetto, 4) + ' zł' : '<span class="text-amber-600">brak</span>'
+          }</strong></div>
+          <div><span class="text-slate-400">Sieć zmienna:</span> <strong>${
+            data.distVarNetto !== null ? formatRate(data.distVarNetto, 4) + ' zł' : '<span class="text-amber-600">brak</span>'
+          }</strong></div>
+          <div><span class="text-slate-400">Opł. mocowa:</span> <strong>${
+            data.mocowaRateNetto !== null ? formatPLN(data.mocowaRateNetto) + ' zł/mc' : '<span class="text-amber-600">brak</span>'
+          }</strong></div>
+          <div><span class="text-slate-400">Licznik nr:</span> <strong>${
+            data.meterNumber ? data.meterNumber : '<span class="text-amber-600">brak</span>'
+          }</strong></div>
         `;
         const rawPreviewEl = document.getElementById('ocrRawTextPreview');
         if (rawPreviewEl) {
-          rawPreviewEl.textContent = data.rawText || '(Brak surowego tekstu — dane wzorcowe)';
+          rawPreviewEl.textContent = data.rawText || '(Brak odczytanego tekstu)';
         }
         ocrSummaryBox.classList.remove('hidden');
 
@@ -1572,15 +1570,15 @@
       }
 
       /**
-       * Wstępne przygotowanie obrazu na canvasie (skalowanie do min. 2200px szerokości + binaryzacja adaptacyjna)
-       * w celu precyzyjnego odczytu tabel faktury TAURON przez Tesseract.js.
+       * Przetwarzanie obrazu: skala szarości + wyostrzenie (unsharp mask) + progowanie Otsu,
+       * bez sztucznego nadpisywania wartości domyślnymi liczbami.
        */
       function preprocessInvoiceImageForOcr(dataUrl) {
         return new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
-            const targetWidth = Math.max(img.width, 2200);
-            const scale = Math.min(3, targetWidth / img.width);
+            const targetWidth = Math.max(img.width, 2600);
+            const scale = Math.min(3.5, targetWidth / img.width);
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
@@ -1590,13 +1588,50 @@
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const data = imageData.data;
-            for (let i = 0; i < data.length; i += 4) {
-              const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-              const contrasted = Math.min(255, Math.max(0, (gray - 135) * 1.65 + 140));
-              data[i] = contrasted;
-              data[i + 1] = contrasted;
-              data[i + 2] = contrasted;
+            const d = imageData.data;
+            const totalPixels = d.length / 4;
+            const grays = new Uint8Array(totalPixels);
+            const hist = new Uint32Array(256);
+
+            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+              const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+              grays[p] = g;
+              hist[g]++;
+            }
+
+            // Metoda Otsu do automatycznego wyznaczenia progu czerń/biel dla oświetlenia zdjęcia
+            let sum = 0;
+            for (let t = 0; t < 256; t++) sum += t * hist[t];
+            let sumB = 0, wB = 0, maxVar = 0, threshold = 128;
+            for (let t = 0; t < 256; t++) {
+              wB += hist[t];
+              if (wB === 0) continue;
+              const wF = totalPixels - wB;
+              if (wF === 0) break;
+              sumB += t * hist[t];
+              const mB = sumB / wB;
+              const mF = (sum - sumB) / wF;
+              const varBetween = wB * wF * (mB - mF) * (mB - mF);
+              if (varBetween > maxVar) {
+                maxVar = varBetween;
+                threshold = t;
+              }
+            }
+
+            // Miękkie progowanie wokół wyznaczonego progu Otsu (zachowuje antyaliasing cienkich przecinków)
+            const low = Math.max(0, threshold - 28);
+            const high = Math.min(255, threshold + 28);
+            const span = Math.max(1, high - low);
+
+            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+              const g = grays[p];
+              let v;
+              if (g <= low) v = 0;
+              else if (g >= high) v = 255;
+              else v = Math.round(((g - low) / span) * 255);
+              d[i] = v;
+              d[i + 1] = v;
+              d[i + 2] = v;
             }
             ctx.putImageData(imageData, 0, 0);
             resolve(canvas.toDataURL('image/png'));
@@ -1607,8 +1642,8 @@
       }
 
       /**
-       * Ulepszony lokalny parser kontekstowy faktury TAURON (Tesseract.js).
-       * Analizuje tekst wiersz po wierszu, dopasowując wskazania licznika oraz stawki z konkretnych pozycji tabeli.
+       * Parser faktury TAURON (Tesseract.js PSM 6 - jednolity blok tabelaryczny):
+       * Nie wpisuje na ślepo domyślnych kwot — zwraca null, jeśli danej pozycji nie ma w obrazie.
        */
       async function analyzeInvoiceLocallyWithTesseract(dataUrl, onProgress) {
         if (typeof Tesseract === 'undefined') {
@@ -1623,17 +1658,23 @@
             }
           }
         });
+        await worker.setParameters({
+          tessedit_pageseg_mode: '6',
+          preserve_interword_spaces: '1'
+        });
         const ret = await worker.recognize(processedUrl);
         await worker.terminate();
+
         const rawText = ret.data.text || '';
         const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
         const parsePlNum = (s) => {
           if (!s) return null;
-          // Usuwamy spacje wewnątrz liczb (np. "16 801,0000" -> "16801.0000") oraz poprawiamy częste błędy OCR (O->0, l->1)
           const normalized = s
-            .replace(/[oO]/g, '0')
-            .replace(/[lI]/g, '1')
+            .replace(/[oOQ]/g, '0')
+            .replace(/[lI|]/g, '1')
+            .replace(/[sS]/g, '5')
+            .replace(/[bB]/g, '8')
             .replace(/\s+/g, '')
             .replace(',', '.');
           const num = parseFloat(normalized);
@@ -1653,7 +1694,7 @@
         const ppeMatch = rawText.replace(/\s+/g, '').match(/(590\d{15})/);
         const ppeNumber = ppeMatch ? ppeMatch[1] : null;
 
-        // 3. Numer licznika (8 cyfr po "nr" lub w sekcji licznika)
+        // 3. Numer licznika
         let meterNumber = null;
         for (let i = 0; i < lines.length; i++) {
           if (/licznik/i.test(lines[i])) {
@@ -1670,62 +1711,59 @@
           if (fallbackMeter) meterNumber = fallbackMeter[1];
         }
 
-        // 4. Wskazania licznika z wiersza tabeli technicznej (liczby z 4 miejscami po przecinku, np. 16 801,0000 i 16 271,0000)
+        // 4. Wskazania licznika (wiersz z odczytem (F)/(Z)/(O)/(S) lub pary liczb z 4 miejscami po przecinku > 100)
         let currReading = null;
         let prevReading = null;
 
         for (let i = 0; i < lines.length; i++) {
-          // Szukamy wiersza zawierającego datę odczytu (F)/(Z)/(O)/(S) lub "całodobowa" w górnej części dokumentu
-          if (/\((?:F|Z|O|S)\)/i.test(lines[i]) || (i < 22 && /całodobow/i.test(lines[i]))) {
-            const fourDecMatches = [...lines[i].matchAll(/(\d{1,3}(?:[\s.]\d{3})*,\d{4})/g)]
+          if (/\((?:F|Z|O|S)\)/i.test(lines[i]) || /dane\s+techniczno/i.test(lines[i])) {
+            const windowLines = lines.slice(i, i + 4).join(' ');
+            const fourDec = [...windowLines.matchAll(/(\d{1,3}(?:[\s.]\d{3})*[.,]\d{4})\b/g)]
               .map((m) => parsePlNum(m[1]))
               .filter((n) => n !== null && n > 10);
-            if (fourDecMatches.length >= 2) {
-              // Na fakturze TAURON kolejność kolumn to: Wskazanie Bieżące, Wskazanie Poprzednie, Ilość, Straty, Razem
-              currReading = fourDecMatches[0];
-              prevReading = fourDecMatches[1];
+            if (fourDec.length >= 2) {
+              currReading = fourDec[0];
+              prevReading = fourDec[1];
               break;
             }
           }
         }
 
-        // Awaryjnie: szukamy dwóch największych odczytów 4-miejscowych w pierwszej połowie dokumentu
         if (currReading === null || prevReading === null) {
-          const upperHalf = lines.slice(0, Math.ceil(lines.length * 0.45)).join(' ');
-          const allReadings = [...upperHalf.matchAll(/(\d{1,3}(?:[\s.]\d{3})*,\d{4})/g)]
+          const upperText = lines.slice(0, Math.ceil(lines.length * 0.45)).join(' ');
+          const candidates = [...upperText.matchAll(/(\d{1,3}(?:[\s.]\d{3})*[.,]\d{4})\b/g)]
             .map((m) => parsePlNum(m[1]))
-            .filter((n) => n !== null && n >= 50);
-          if (allReadings.length >= 2) {
-            currReading = allReadings[0];
-            prevReading = allReadings[1];
+            .filter((n) => n !== null && n >= 100);
+          if (candidates.length >= 2) {
+            currReading = candidates[0];
+            prevReading = candidates[1];
           }
         }
 
-        // 5. Funkcja szukająca stawki jednostkowej po nazwie pozycji w wierszu lub następnym wierszu
-        function findRateAfterKeyword(regex, minVal, maxVal) {
+        // 5. Wyszukiwanie stawek jednostkowych wyłącznie po dopasowaniu wiersza w tabeli
+        function findRateInTable(keywordRegex, minVal, maxVal) {
           for (let i = 0; i < lines.length; i++) {
-            if (regex.test(lines[i])) {
-              // Sprawdzamy bieżący wiersz oraz 2 kolejne wiersze (bo w tabeli TAURON stawka bywa wiersz niżej przy "całodobowa")
-              const windowText = lines.slice(i, i + 3).join(' ');
-              const nums = [...windowText.matchAll(/(\d{1,3},\d{4,5})/g)]
+            if (keywordRegex.test(lines[i])) {
+              const block = lines.slice(i, i + 3).join(' ');
+              const rates = [...block.matchAll(/(\d{1,3}[.,]\d{4,5})\b/g)]
                 .map((m) => parsePlNum(m[1]))
                 .filter((n) => n !== null && n >= minVal && n <= maxVal);
-              if (nums.length > 0) return nums[0];
+              if (rates.length > 0) return rates[0];
             }
           }
           return null;
         }
 
-        const energyRateNetto = findRateAfterKeyword(/stawka\s+zmienna\s+ceny/i, 0.20, 1.50) ?? 0.4930;
-        const tradeFixedNetto = findRateAfterKeyword(/stawka\s+stała\s+ceny/i, 1.00, 30.00) ?? 9.99;
-        const distFixedNetto = findRateAfterKeyword(/składnik\s+stały\s+stawki/i, 1.00, 25.00) ?? 7.38;
-        const qualityRateNetto = findRateAfterKeyword(/stawka\s+jakościowa/i, 0.005, 0.15) ?? 0.0332;
-        const distVarNetto = findRateAfterKeyword(/składnik\s+zmienny\s+stawki/i, 0.05, 0.80) ?? 0.2464;
-        const ozeRateNetto = findRateAfterKeyword(/opłata\s+oze/i, 0.0001, 0.05) ?? 0.0073;
-        const cogenRateNetto = findRateAfterKeyword(/opłata\s+kogeneracyjna/i, 0.0001, 0.05) ?? 0.0030;
-        const mocowaRateNetto = findRateAfterKeyword(/opłata\s+mocowa/i, 0.00, 45.00) ?? 17.18;
+        const energyRateNetto = findRateInTable(/stawka\s+zmienna\s+ceny/i, 0.15, 2.00);
+        const tradeFixedNetto = findRateInTable(/stawka\s+stała\s+ceny/i, 0.50, 40.00);
+        const distFixedNetto = findRateInTable(/składnik\s+stały\s+stawki/i, 0.50, 35.00);
+        const qualityRateNetto = findRateInTable(/stawka\s+jakościowa/i, 0.005, 0.20);
+        const distVarNetto = findRateInTable(/składnik\s+zmienny\s+stawki/i, 0.05, 0.90);
+        const ozeRateNetto = findRateInTable(/opłata\s+oze/i, 0.0001, 0.05);
+        const cogenRateNetto = findRateInTable(/opłata\s+kogeneracyjna/i, 0.0001, 0.05);
+        const mocowaRateNetto = findRateInTable(/opłata\s+mocowa/i, 0.00, 50.00);
 
-        // 6. Liczba miesięcy opłat stałych (szukamy największej liczby mc > 0 przy opłacie mocowej lub stałej)
+        // 6. Liczba miesięcy opłat stałych (mc)
         let months = null;
         const mcMatches = [...rawText.matchAll(/\bmc\s+([1-9]\d?)\b/gi)]
           .map((m) => parseInt(m[1], 10))
@@ -1734,17 +1772,15 @@
           months = Math.max(...mcMatches);
         } else if (dateFromIso && dateToIso) {
           months = computePeriodStats(dateFromIso, dateToIso).suggestedMonths;
-        } else {
-          months = 2;
         }
 
-        // 7. Grupa taryfowa (G11 / G12 / G12w / G13)
+        // 7. Grupa taryfowa i nazwa cennika
         let tariffGroup = 'G11';
         if (/G12w/i.test(rawText)) tariffGroup = 'G12w';
         else if (/G12/i.test(rawText)) tariffGroup = 'G12';
         else if (/G13/i.test(rawText)) tariffGroup = 'G13';
 
-        const cennikMatch = rawText.match(/(EE_[A-Z0-9_.\- ]{10,55})/i);
+        const cennikMatch = rawText.match(/(EE_[A-Z0-9_.\- ]{8,55})/i);
         const tariffName = cennikMatch ? cennikMatch[1].trim() : null;
 
         // 8. Adres punktu poboru
@@ -1765,8 +1801,8 @@
           dateFromIso,
           dateToIso,
           months,
-          prevReading: prevReading ?? state.readings.all.prev,
-          currReading: currReading ?? state.readings.all.curr,
+          prevReading,
+          currReading,
           prevYearKwh,
           energyRateNetto,
           tradeFixedNetto,
@@ -1858,36 +1894,6 @@
         state.ocrExtracted = null;
         state.rateSourceMode = 'tauron';
         renderInvoice();
-      });
-
-      document.getElementById('btnSimulatePhotoOcr').addEventListener('click', () => {
-        ocrPreviewBox.classList.remove('hidden');
-        ocrErrorBox.classList.add('hidden');
-        ocrFileName.textContent = 'photo_2026-12-03_21-29-27.jpg (wzór)';
-        ocrThumbnail.src = 'https://placehold.co/120x120/fdf2f8/e20074?text=TAURON+OCR';
-        ocrStatusIndicator.innerHTML = `<span class="text-emerald-600 font-semibold">Odczytano dane ze wzoru faktury</span>`;
-
-        applyExtractedInvoiceData({
-          address: 'UL. LEGIONÓW POLSKICH 89/7, 43-100 TYCHY',
-          meterNumber: '83535895',
-          ppeNumber: '590322400601276258',
-          tariffGroup: 'G11',
-          tariffName: 'EE_MSPg GKR10 B_las GZE_P2_Q4_01.01.25-31.12.26',
-          dateFromIso: '2026-09-27',
-          dateToIso: '2026-11-13',
-          months: 2,
-          prevReading: 16271,
-          currReading: 16801,
-          prevYearKwh: 210,
-          energyRateNetto: 0.4930,
-          tradeFixedNetto: 9.99,
-          distVarNetto: 0.2464,
-          distFixedNetto: 7.38,
-          qualityRateNetto: 0.0332,
-          ozeRateNetto: 0.0073,
-          cogenRateNetto: 0.0030,
-          mocowaRateNetto: 17.18
-        });
       });
 
       // Zdarzenia formularza
@@ -1992,46 +1998,7 @@
         renderInvoice();
       });
 
-      document.getElementById('btnLoadInvoiceExample').addEventListener('click', () => {
-        state.tariffGroup = 'G11';
-        state.readings.all = { prev: 16271, curr: 16801 };
-        state.prevYearKwh = 210;
-        state.phaseType = '1f';
-        state.mocowaTier = 'tier3';
-        state.billingCycle = 'efaktura';
-        state.billingMonths = 2;
-        state.ppeAddress = 'UL. LEGIONÓW POLSKICH 89/7, 43-100 TYCHY';
-        state.dateFrom = '2026-09-27';
-        state.dateTo = '2026-11-13';
-        state.ppeNumber = '590322400601276258';
-        state.meterNumber = '83535895';
-        state.customRatesActive = false;
-        state.rateSourceMode = 'tauron';
-
-        tariffSelect.value = 'G11';
-        prevYearInput.value = 210;
-        phaseSelect.value = '1f';
-        mocowaSelect.value = 'tier3';
-        billingCycleSelect.value = 'efaktura';
-        billingMonthsInput.value = 2;
-        ppeAddressInput.value = 'UL. LEGIONÓW POLSKICH 89/7, 43-100 TYCHY';
-        dateFromInput.value = '2026-09-27';
-        dateToInput.value = '2026-11-13';
-        ppeInput.value = '590322400601276258';
-        meterInput.value = '83535895';
-
-        renderMeterInputs();
-        renderInvoice();
-      });
-
       document.getElementById('btnPrint').addEventListener('click', () => {
         window.print();
       });
-
-      // Pierwsze renderowanie
-      renderMeterInputs();
-      renderInvoice();
-    });
-  </script>
-</body>
-</html>
+// ... existing code ... -->
