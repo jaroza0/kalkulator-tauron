@@ -196,6 +196,14 @@
               </div>
               <div id="ocrDetectedGrid" class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700 bg-white p-2 rounded-lg border border-slate-200"></div>
 
+              <!-- Podgląd surowego tekstu OCR do weryfikacji -->
+              <details class="text-[11px] text-slate-600">
+                <summary class="cursor-pointer font-medium text-slate-500 hover:text-slate-800 select-none">
+                  Pokaż surowy tekst odczytany przez OCR
+                </summary>
+                <pre id="ocrRawTextPreview" class="mt-1.5 p-2 bg-white border border-slate-200 rounded-lg max-h-28 overflow-y-auto text-[10px] font-mono whitespace-pre-wrap text-slate-600"></pre>
+              </details>
+
               <!-- Przełącznik stawek ze zdjęcia vs taryfa TAURON z kalendarza -->
               <div class="pt-1">
                 <label class="block text-[11px] font-semibold text-slate-700 mb-1">Źródło stawek jednostkowych:</label>
@@ -1546,13 +1554,17 @@
 
         ocrDetectedTariffBadge.textContent = detectedGroup;
         ocrDetectedGrid.innerHTML = `
-          <div><span class="text-slate-400">Zużycie:</span> <strong>${kwhTotal} kWh</strong></div>
-          <div><span class="text-slate-400">Okres:</span> <strong>${state.billingMonths} mc</strong></div>
+          <div><span class="text-slate-400">Odczyty:</span> <strong>${state.readings.all.prev} → ${state.readings.all.curr}</strong></div>
+          <div><span class="text-slate-400">Zużycie / okres:</span> <strong>${kwhTotal} kWh / ${state.billingMonths} mc</strong></div>
           <div><span class="text-slate-400">Cena energii:</span> <strong>${formatRate(data.energyRateNetto ?? 0.493, 4)} zł</strong></div>
           <div><span class="text-slate-400">Sieć zmienna:</span> <strong>${formatRate(data.distVarNetto ?? 0.2464, 4)} zł</strong></div>
           <div><span class="text-slate-400">Opł. mocowa:</span> <strong>${formatPLN(data.mocowaRateNetto ?? 17.18)} zł/mc</strong></div>
           <div><span class="text-slate-400">Licznik nr:</span> <strong>${state.meterNumber}</strong></div>
         `;
+        const rawPreviewEl = document.getElementById('ocrRawTextPreview');
+        if (rawPreviewEl) {
+          rawPreviewEl.textContent = data.rawText || '(Brak surowego tekstu — dane wzorcowe)';
+        }
         ocrSummaryBox.classList.remove('hidden');
 
         renderMeterInputs();
@@ -1560,25 +1572,28 @@
       }
 
       /**
-       * Wstępne przygotowanie obrazu na canvasie (skalowanie + podbicie kontrastu i skali szarości)
-       * w celu zwiększenia dokładności lokalnego odczytu Tesseract.js bez klucza API.
+       * Wstępne przygotowanie obrazu na canvasie (skalowanie do min. 2200px szerokości + binaryzacja adaptacyjna)
+       * w celu precyzyjnego odczytu tabel faktury TAURON przez Tesseract.js.
        */
       function preprocessInvoiceImageForOcr(dataUrl) {
         return new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
-            const scale = img.width < 1600 ? Math.min(2, 1800 / img.width) : 1;
+            const targetWidth = Math.max(img.width, 2200);
+            const scale = Math.min(3, targetWidth / img.width);
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const data = imageData.data;
             for (let i = 0; i < data.length; i += 4) {
               const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-              const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.35 + 135));
+              const contrasted = Math.min(255, Math.max(0, (gray - 135) * 1.65 + 140));
               data[i] = contrasted;
               data[i + 1] = contrasted;
               data[i + 2] = contrasted;
@@ -1592,7 +1607,8 @@
       }
 
       /**
-       * Lokalny parser tekstu faktury TAURON (Tesseract.js) — działa w 100% w przeglądarce i na GitHub Pages bez klucza API.
+       * Ulepszony lokalny parser kontekstowy faktury TAURON (Tesseract.js).
+       * Analizuje tekst wiersz po wierszu, dopasowując wskazania licznika oraz stawki z konkretnych pozycji tabeli.
        */
       async function analyzeInvoiceLocallyWithTesseract(dataUrl, onProgress) {
         if (typeof Tesseract === 'undefined') {
@@ -1609,75 +1625,148 @@
         });
         const ret = await worker.recognize(processedUrl);
         await worker.terminate();
-        const text = ret.data.text || '';
+        const rawText = ret.data.text || '';
+        const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
         const parsePlNum = (s) => {
           if (!s) return null;
-          const cleaned = s.replace(/\s+/g, '').replace(',', '.');
-          const num = parseFloat(cleaned);
+          // Usuwamy spacje wewnątrz liczb (np. "16 801,0000" -> "16801.0000") oraz poprawiamy częste błędy OCR (O->0, l->1)
+          const normalized = s
+            .replace(/[oO]/g, '0')
+            .replace(/[lI]/g, '1')
+            .replace(/\s+/g, '')
+            .replace(',', '.');
+          const num = parseFloat(normalized);
           return Number.isFinite(num) ? num : null;
         };
 
+        // 1. Okres rozliczeniowy (np. 27.09.2026 - 13.11.2026)
         let dateFromIso = null;
         let dateToIso = null;
-        const periodMatch = text.match(/(\d{2})\.(\d{2})\.(\d{4})\s*[-–]\s*(\d{2})\.(\d{2})\.(\d{4})/);
+        const periodMatch = rawText.match(/(\d{2})[.,](\d{2})[.,](20\d{2})\s*[-–—]\s*(\d{2})[.,](\d{2})[.,](20\d{2})/);
         if (periodMatch) {
           dateFromIso = `${periodMatch[3]}-${periodMatch[2]}-${periodMatch[1]}`;
           dateToIso = `${periodMatch[6]}-${periodMatch[5]}-${periodMatch[4]}`;
         }
 
-        const ppeMatch = text.match(/(590\d{15})/);
+        // 2. Numer PPE (18 cyfr zaczynających się od 590)
+        const ppeMatch = rawText.replace(/\s+/g, '').match(/(590\d{15})/);
         const ppeNumber = ppeMatch ? ppeMatch[1] : null;
 
-        const meterMatch = text.match(/(?:nr|licznik[^\d]{0,20})(\d{7,9})/i);
-        const meterNumber = meterMatch ? meterMatch[1] : null;
-
-        let currReading = null;
-        let prevReading = null;
-        const readingsMatches = [...text.matchAll(/(\d{1,3}(?:[\s.]\d{3})*,\d{4})/g)]
-          .map((m) => parsePlNum(m[1]))
-          .filter((n) => n !== null && n >= 100);
-        if (readingsMatches.length >= 2) {
-          const sorted = [readingsMatches[0], readingsMatches[1]].sort((a, b) => b - a);
-          currReading = sorted[0];
-          prevReading = sorted[1];
+        // 3. Numer licznika (8 cyfr po "nr" lub w sekcji licznika)
+        let meterNumber = null;
+        for (let i = 0; i < lines.length; i++) {
+          if (/licznik/i.test(lines[i])) {
+            const block = lines.slice(i, i + 4).join(' ');
+            const m = block.match(/\b(\d{7,9})\b/);
+            if (m && !m[1].startsWith('590')) {
+              meterNumber = m[1];
+              break;
+            }
+          }
+        }
+        if (!meterNumber) {
+          const fallbackMeter = rawText.match(/\bnr\s*(\d{7,9})\b/i);
+          if (fallbackMeter) meterNumber = fallbackMeter[1];
         }
 
-        const rateMatches = [...text.matchAll(/(\d{1,2},\d{4,5})/g)].map((m) => parsePlNum(m[1])).filter(Boolean);
-        const energyRateNetto = rateMatches.find((r) => r >= 0.35 && r <= 0.95) ?? 0.4930;
-        const distVarNetto = rateMatches.find((r) => r >= 0.15 && r < 0.35) ?? 0.2464;
-        const qualityRateNetto = rateMatches.find((r) => r >= 0.02 && r < 0.06) ?? 0.0332;
-        const ozeRateNetto = rateMatches.find((r) => r >= 0.004 && r < 0.015) ?? 0.0073;
-        const cogenRateNetto = rateMatches.find((r) => r > 0 && r < 0.004) ?? 0.0030;
-        const tradeFixedNetto = rateMatches.find((r) => r >= 8.0 && r <= 14.0) ?? 9.99;
-        const distFixedNetto = rateMatches.find((r) => r >= 5.0 && r < 8.0) ?? 7.38;
-        const mocowaRateNetto = rateMatches.find((r) => r >= 14.0 && r <= 25.0) ?? 17.18;
+        // 4. Wskazania licznika z wiersza tabeli technicznej (liczby z 4 miejscami po przecinku, np. 16 801,0000 i 16 271,0000)
+        let currReading = null;
+        let prevReading = null;
 
-        const mcMatches = [...text.matchAll(/mc\s+([1-9]\d?)/gi)].map((m) => parseInt(m[1], 10));
-        const months = mcMatches.length > 0 ? mcMatches[0] : 2;
+        for (let i = 0; i < lines.length; i++) {
+          // Szukamy wiersza zawierającego datę odczytu (F)/(Z)/(O)/(S) lub "całodobowa" w górnej części dokumentu
+          if (/\((?:F|Z|O|S)\)/i.test(lines[i]) || (i < 22 && /całodobow/i.test(lines[i]))) {
+            const fourDecMatches = [...lines[i].matchAll(/(\d{1,3}(?:[\s.]\d{3})*,\d{4})/g)]
+              .map((m) => parsePlNum(m[1]))
+              .filter((n) => n !== null && n > 10);
+            if (fourDecMatches.length >= 2) {
+              // Na fakturze TAURON kolejność kolumn to: Wskazanie Bieżące, Wskazanie Poprzednie, Ilość, Straty, Razem
+              currReading = fourDecMatches[0];
+              prevReading = fourDecMatches[1];
+              break;
+            }
+          }
+        }
 
+        // Awaryjnie: szukamy dwóch największych odczytów 4-miejscowych w pierwszej połowie dokumentu
+        if (currReading === null || prevReading === null) {
+          const upperHalf = lines.slice(0, Math.ceil(lines.length * 0.45)).join(' ');
+          const allReadings = [...upperHalf.matchAll(/(\d{1,3}(?:[\s.]\d{3})*,\d{4})/g)]
+            .map((m) => parsePlNum(m[1]))
+            .filter((n) => n !== null && n >= 50);
+          if (allReadings.length >= 2) {
+            currReading = allReadings[0];
+            prevReading = allReadings[1];
+          }
+        }
+
+        // 5. Funkcja szukająca stawki jednostkowej po nazwie pozycji w wierszu lub następnym wierszu
+        function findRateAfterKeyword(regex, minVal, maxVal) {
+          for (let i = 0; i < lines.length; i++) {
+            if (regex.test(lines[i])) {
+              // Sprawdzamy bieżący wiersz oraz 2 kolejne wiersze (bo w tabeli TAURON stawka bywa wiersz niżej przy "całodobowa")
+              const windowText = lines.slice(i, i + 3).join(' ');
+              const nums = [...windowText.matchAll(/(\d{1,3},\d{4,5})/g)]
+                .map((m) => parsePlNum(m[1]))
+                .filter((n) => n !== null && n >= minVal && n <= maxVal);
+              if (nums.length > 0) return nums[0];
+            }
+          }
+          return null;
+        }
+
+        const energyRateNetto = findRateAfterKeyword(/stawka\s+zmienna\s+ceny/i, 0.20, 1.50) ?? 0.4930;
+        const tradeFixedNetto = findRateAfterKeyword(/stawka\s+stała\s+ceny/i, 1.00, 30.00) ?? 9.99;
+        const distFixedNetto = findRateAfterKeyword(/składnik\s+stały\s+stawki/i, 1.00, 25.00) ?? 7.38;
+        const qualityRateNetto = findRateAfterKeyword(/stawka\s+jakościowa/i, 0.005, 0.15) ?? 0.0332;
+        const distVarNetto = findRateAfterKeyword(/składnik\s+zmienny\s+stawki/i, 0.05, 0.80) ?? 0.2464;
+        const ozeRateNetto = findRateAfterKeyword(/opłata\s+oze/i, 0.0001, 0.05) ?? 0.0073;
+        const cogenRateNetto = findRateAfterKeyword(/opłata\s+kogeneracyjna/i, 0.0001, 0.05) ?? 0.0030;
+        const mocowaRateNetto = findRateAfterKeyword(/opłata\s+mocowa/i, 0.00, 45.00) ?? 17.18;
+
+        // 6. Liczba miesięcy opłat stałych (szukamy największej liczby mc > 0 przy opłacie mocowej lub stałej)
+        let months = null;
+        const mcMatches = [...rawText.matchAll(/\bmc\s+([1-9]\d?)\b/gi)]
+          .map((m) => parseInt(m[1], 10))
+          .filter((n) => n >= 1 && n <= 12);
+        if (mcMatches.length > 0) {
+          months = Math.max(...mcMatches);
+        } else if (dateFromIso && dateToIso) {
+          months = computePeriodStats(dateFromIso, dateToIso).suggestedMonths;
+        } else {
+          months = 2;
+        }
+
+        // 7. Grupa taryfowa (G11 / G12 / G12w / G13)
         let tariffGroup = 'G11';
-        if (/G12w/i.test(text)) tariffGroup = 'G12w';
-        else if (/G12/i.test(text)) tariffGroup = 'G12';
-        else if (/G13/i.test(text)) tariffGroup = 'G13';
+        if (/G12w/i.test(rawText)) tariffGroup = 'G12w';
+        else if (/G12/i.test(rawText)) tariffGroup = 'G12';
+        else if (/G13/i.test(rawText)) tariffGroup = 'G13';
 
-        const addrMatch = text.match(/(UL\.[^\n\r]{4,60})/i);
-        const address = addrMatch ? addrMatch[1].trim() : null;
+        const cennikMatch = rawText.match(/(EE_[A-Z0-9_.\- ]{10,55})/i);
+        const tariffName = cennikMatch ? cennikMatch[1].trim() : null;
 
-        const prevYearMatch = text.match(/poprzedniego roku[^\d]{0,25}(\d+)\s*kWh/i);
+        // 8. Adres punktu poboru
+        const addrMatch = rawText.match(/(?:ul\.|os\.|al\.)\s*[A-ZĄĆĘŁŃÓŚŹŻ0-9\s/.-]{4,55}/i);
+        const address = addrMatch ? addrMatch[0].replace(/\s+/g, ' ').trim().toUpperCase() : null;
+
+        // 9. Zużycie w analogicznym okresie poprzedniego roku
+        const prevYearMatch = rawText.match(/poprzedniego\s+roku[^\d]{0,25}(\d+)\s*kWh/i);
         const prevYearKwh = prevYearMatch ? parseInt(prevYearMatch[1], 10) : null;
 
         return {
+          rawText,
           address,
           meterNumber,
           ppeNumber,
           tariffGroup,
-          tariffName: null,
+          tariffName,
           dateFromIso,
           dateToIso,
           months,
-          prevReading: prevReading ?? 16271,
-          currReading: currReading ?? 16801,
+          prevReading: prevReading ?? state.readings.all.prev,
+          currReading: currReading ?? state.readings.all.curr,
           prevYearKwh,
           energyRateNetto,
           tradeFixedNetto,
